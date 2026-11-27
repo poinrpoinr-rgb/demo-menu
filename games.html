@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <script>
+    (function () {
+      try {
+        var l = localStorage.getItem("demo-lang") || "ar";
+        var t = localStorage.getItem("demo-theme") ||
+          (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        var d = document.documentElement;
+        d.lang = l; d.dir = l === "ar" ? "rtl" : "ltr"; d.dataset.theme = t;
+      } catch (e) { document.documentElement.dataset.theme = "dark"; }
+    })();
+  </script>
+  <title>Demo Menu | Arcade</title>
+  <link rel="icon" href="assets/images/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cheddar: #f5a21d; --cheddar-light: #ffbd3f; --cheddar-deep: #ee7a1a;
+      --ink: #151210; --bg: #f9efe0; --surface: #fff9f0;
+      --text: #261c14; --muted: rgba(48, 34, 22, 0.65);
+      --line-soft: rgba(180, 115, 35, 0.18);
+      --screen-bg: #1e261a; --screen-bg2: #151c12;
+      --screen-grid: rgba(170, 220, 110, 0.06);
+      --snake-body: #84cc16; --snake-head: #ffbd3f;
+      --font-display: "Lalezar", "Tajawal", sans-serif;
+      --font-body: "Tajawal", system-ui, sans-serif;
+    }
+    :root[data-theme="dark"] {
+      --bg: #16120f; --surface: #211c18; --text: #f6ecd9;
+      --muted: rgba(246, 236, 217, 0.64); --line-soft: rgba(246, 236, 217, 0.1);
+      --screen-bg: #151a13; --screen-bg2: #0f130d;
+      --screen-grid: rgba(167, 217, 108, 0.055);
+      --snake-body: #a3e635; --snake-head: #ffbd3f;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-body); overscroll-behavior: none; }
+
+    .arc-wrap {
+      max-width: 500px; margin: 0 auto; padding: 0.9rem 1rem 2rem;
+      display: flex; flex-direction: column; gap: 0.85rem;
+    }
+
+    .arc-top { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.46rem 0.95rem; border-radius: 99px;
+      background: var(--surface); border: 1.5px solid var(--line-soft);
+      color: var(--text); text-decoration: none; font-weight: 700; font-size: 0.88rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s;
+    }
+    .back-btn:hover { border-color: var(--cheddar); transform: translateY(-2px); }
+    .arc-brand { display: flex; align-items: center; gap: 0.45rem; }
+    .arc-brand img { width: 32px; height: 32px; }
+    .arc-brand span { font-family: var(--font-display); font-size: 1.3rem; color: var(--cheddar-deep); }
+    :root[data-theme="dark"] .arc-brand span { color: var(--cheddar-light); }
+    .arc-tools { display: flex; gap: 0.38rem; }
+    .tool-btn {
+      width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--line-soft);
+      background: var(--surface); color: var(--text); font-size: 1rem;
+      display: grid; place-items: center; cursor: pointer;
+    }
+    .tool-btn:hover { border-color: var(--cheddar); }
+
+    .game-tabs {
+      display: flex; gap: 0.35rem; padding: 0.3rem;
+      border-radius: 99px; background: var(--surface); border: 1.5px solid var(--line-soft);
+    }
+    .game-tab {
+      flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
+      height: 38px; padding: 0 0.5rem; border: 0; border-radius: 99px; background: transparent;
+      color: var(--muted); font: 700 0.88rem var(--font-body); cursor: pointer;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+    .game-tab.is-active { background: var(--cheddar); color: var(--ink); box-shadow: 0 3px 10px rgba(238, 122, 26, 0.32); }
+    .game-tab:disabled { opacity: 0.5; cursor: not-allowed; }
+    .soon-tag { font-size: 0.68rem; padding: 0.06rem 0.38rem; border-radius: 99px; background: var(--bg); color: var(--muted); }
+
+    .console {
+      padding: 0.95rem; border-radius: 30px;
+      background: var(--surface); border: 2px solid var(--line-soft);
+      box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.35);
+    }
+
+    .hud {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 0.7rem; padding: 0.45rem 0.85rem;
+      border-radius: 16px; background: var(--bg); border: 1px solid var(--line-soft);
+    }
+    .hud-stat { display: flex; flex-direction: column; line-height: 1.2; }
+    .hud-label { font-size: 0.7rem; color: var(--muted); font-weight: 700; }
+    .hud-val { font-family: var(--font-display); font-size: 1.4rem; color: var(--cheddar-deep); font-variant-numeric: tabular-nums; }
+    :root[data-theme="dark"] .hud-val { color: var(--cheddar-light); }
+
+    .speed-group { display: flex; gap: 0.2rem; background: var(--surface); padding: 0.2rem; border-radius: 99px; border: 1px solid var(--line-soft); }
+    .speed-group[hidden] { display: none; }
+    .spd-btn { padding: 0.2rem 0.55rem; border: 0; border-radius: 99px; background: none; color: var(--muted); font: 700 0.74rem var(--font-body); cursor: pointer; }
+    .spd-btn.is-on { background: var(--cheddar); color: var(--ink); }
+
+    .screen-frame {
+      position: relative; width: 100%; aspect-ratio: 1 / 1;
+      border-radius: 22px; overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, var(--screen-bg), var(--screen-bg2));
+      border: 4px solid #2b241d;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.45), 0 6px 18px rgba(0,0,0,0.22);
+      touch-action: none; cursor: pointer;
+    }
+    .screen-frame.is-shake { animation: scr-shake 0.3s ease; }
+    @keyframes scr-shake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-5px, 3px); }
+      50% { transform: translate(5px, -3px); }
+      75% { transform: translate(-3px, -2px); }
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    .overlay {
+      position: absolute; inset: 0; z-index: 5;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 1.25rem; text-align: center;
+      background: rgba(16, 13, 10, 0.76);
+      -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+      color: #fff7e6;
+    }
+    .overlay[hidden] { display: none; }
+    .ov-art { width: 88px; height: 88px; object-fit: contain; margin-bottom: 0.35rem; filter: drop-shadow(0 8px 14px rgba(0,0,0,0.45)); animation: pop-bob 1.8s ease-in-out infinite; }
+    .ov-emoji { font-size: 3rem; margin-bottom: 0.25rem; animation: pop-bob 1.8s ease-in-out infinite; }
+    @keyframes pop-bob { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-6px) scale(1.06); } }
+    .ov-title { margin: 0 0 0.3rem; font-family: var(--font-display); font-weight: 400; font-size: 2rem; color: var(--cheddar-light); }
+    .ov-sub { margin: 0 0 1.1rem; font-size: 0.92rem; opacity: 0.92; max-width: 28ch; line-height: 1.5; }
+    .play-btn {
+      padding: 0.65rem 1.85rem; border: 0; border-radius: 99px;
+      background: linear-gradient(135deg, var(--cheddar-light), var(--cheddar-deep));
+      color: var(--ink); font: 800 1.05rem var(--font-body);
+      box-shadow: 0 8px 20px rgba(238, 122, 26, 0.45); cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .play-btn:hover { transform: scale(1.06); }
+    .play-btn:active { transform: scale(0.94); }
+
+    .dpad {
+      display: grid; grid-template-columns: repeat(3, 62px); grid-template-rows: repeat(3, 50px);
+      gap: 0.42rem; justify-content: center; margin-top: 0.95rem; direction: ltr;
+    }
+    .dpad[hidden] { display: none; }
+    .dkey {
+      border: 1.5px solid var(--line-soft); border-radius: 16px;
+      background: var(--bg); color: var(--text); font-size: 1.2rem; font-weight: 800;
+      display: grid; place-items: center; cursor: pointer;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.18);
+      transition: transform 0.1s ease, background 0.15s ease;
+      -webkit-tap-highlight-color: transparent; user-select: none;
+    }
+    .dkey:active { transform: translateY(3px) scale(0.95); background: var(--cheddar); color: var(--ink); box-shadow: 0 1px 0 rgba(0,0,0,0.18); }
+    .dkey--up { grid-column: 2; grid-row: 1; }
+    .dkey--left { grid-column: 1; grid-row: 2; }
+    .dkey--mid { grid-column: 2; grid-row: 2; font-size: 0.95rem; border-radius: 50%; }
+    .dkey--right { grid-column: 3; grid-row: 2; }
+    .dkey--down { grid-column: 2; grid-row: 3; }
+
+    .flap-pad { display: flex; justify-content: center; margin-top: 0.95rem; }
+    .flap-pad[hidden] { display: none; }
+    .flap-btn {
+      width: 100%; max-width: 240px; height: 52px; border: 0; border-radius: 99px;
+      background: linear-gradient(135deg, var(--cheddar-light), var(--cheddar-deep));
+      color: var(--ink); font: 800 1.08rem var(--font-body); letter-spacing: 0.3px;
+      box-shadow: 0 5px 0 #b45309, 0 10px 20px rgba(238, 122, 26, 0.35);
+      cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .flap-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #b45309; }
+
+    .hint-bar { margin: 0.75rem 0 0; text-align: center; font-size: 0.8rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="arc-wrap">
+    <header class="arc-top">
+      <a class="back-btn" href="index.html" id="backBtn">← رجوع للمنيو</a>
+      <div class="arc-brand">
+        <img src="assets/images/logo.svg" alt="Demo Arcade">
+        <span dir="ltr">ARCADE</span>
+      </div>
+      <div class="arc-tools">
+        <button class="tool-btn" id="soundBtn" type="button" aria-label="Sound">🔊</button>
+        <button class="tool-btn" id="themeBtn" type="button" aria-label="Theme">🌓</button>
+      </div>
+    </header>
+
+    <nav class="game-tabs" id="gameTabs">
+      <button class="game-tab is-active" type="button" data-game="snake">🐍 <span id="tabSnake">الثعبان</span></button>
+      <button class="game-tab" type="button" data-game="flappy">🐤 <span id="tabFlappy">طائر الشيف</span></button>
+      <button class="game-tab" type="button" disabled>🧱 <span id="tabNext">المكعبات</span> <span class="soon-tag" id="soonLbl">قريباً</span></button>
+    </nav>
+
+    <section class="console">
+      <div class="hud">
+        <div class="hud-stat">
+          <span class="hud-label" id="lblScore">النتيجة</span>
+          <span class="hud-val" id="scoreVal">0</span>
+        </div>
+        <div class="speed-group" id="speedGroup">
+          <button class="spd-btn" type="button" data-ms="150" id="spd1">هادي</button>
+          <button class="spd-btn is-on" type="button" data-ms="110" id="spd2">وسط</button>
+          <button class="spd-btn" type="button" data-ms="75" id="spd3">صاروخ</button>
+        </div>
+        <div class="hud-stat" style="text-align:end">
+          <span class="hud-label" id="lblBest">أعلى رقم</span>
+          <span class="hud-val" id="bestVal">0</span>
+        </div>
+      </div>
+
+      <div class="screen-frame" id="screenFrame">
+        <canvas id="gameCanvas" width="420" height="420"></canvas>
+        <div class="overlay" id="overlay">
+          <div id="ovMedia"></div>
+          <h1 class="ov-title" id="ovTitle">FOOD SNAKE</h1>
+          <p class="ov-sub" id="ovSub"></p>
+          <button class="play-btn" id="playBtn" type="button">ابدأ اللعب ▶</button>
+        </div>
+      </div>
+
+      <div class="dpad" id="snakePad">
+        <button class="dkey dkey--up"    type="button" data-dir="U">▲</button>
+        <button class="dkey dkey--left"  type="button" data-dir="L">◀</button>
+        <button class="dkey dkey--mid"   type="button" id="pauseBtn">⏸</button>
+        <button class="dkey dkey--right" type="button" data-dir="R">▶</button>
+        <button class="dkey dkey--down"  type="button" data-dir="D">▼</button>
+      </div>
+
+      <div class="flap-pad" id="flappyPad" hidden>
+        <button class="flap-btn" id="flapBtn" type="button">اضغط للقفز</button>
+      </div>
+
+      <p class="hint-bar" id="hintBar"></p>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const $ = (s) => document.querySelector(s);
+      const html = document.documentElement;
+      const isEn = html.lang === "en";
+
+      const TXT = {
+        back: isEn ? "← Back to Menu" : "← رجوع للمنيو",
+        snake: isEn ? "Snake" : "الثعبان",
+        flappy: isEn ? "Chef Bird" : "طائر الشيف",
+        next: isEn ? "Bricks" : "المكعبات",
+        soon: isEn ? "Soon" : "قريباً",
+        score: isEn ? "Score" : "النتيجة",
+        best: isEn ? "Best" : "أعلى رقم",
+        s1: isEn ? "Chill" : "هادي", s2: isEn ? "Normal" : "وسط", s3: isEn ? "Turbo" : "صاروخ",
+        play: isEn ? "Start Game ▶" : "ابدأ اللعب ▶",
+        again: isEn ? "Play Again ↻" : "العب مرة ثانية ↻",
+        over: isEn ? "GAME OVER" : "انتهت اللعبة!",
+        tapReady: isEn ? "TAP OR PRESS SPACE TO FLY" : "اضغط أو مسافة للانطلاق",
+        snakeSub: isEn ? "Eat delicious meals to grow! Golden Chili 🌶️ gives +30 pts!" : "التهم الوجبات وكبّر الثعبان! الفلفل الحار 🌶️ يعطيك 30 نقطة!",
+        flappySub: isEn ? "Fly through pipes and grab meals in mid-air for bonus points!" : "طر بين الأعمدة والتهم الوجبات بالجو لنقاط إضافية!",
+        snakeHint: isEn ? "Swipe on screen or use Arrow Keys / WASD" : "اسحب على الشاشة أو استخدم الأسهم للتحكم",
+        flappyHint: isEn ? "Tap anywhere on screen or press Space to jump" : "اضغط بأي مكان على الشاشة أو زر المسافة للقفز",
+        flapBtn: isEn ? "TAP TO JUMP" : "اضغط للقفز",
+      };
+
+      $("#backBtn").textContent = TXT.back;
+      $("#tabSnake").textContent = TXT.snake;
+      $("#tabFlappy").textContent = TXT.flappy;
+      $("#tabNext").textContent = TXT.next;
+      $("#soonLbl").textContent = TXT.soon;
+      $("#lblScore").textContent = TXT.score;
+      $("#lblBest").textContent = TXT.best;
+      $("#spd1").textContent = TXT.s1; $("#spd2").textContent = TXT.s2; $("#spd3").textContent = TXT.s3;
+      $("#flapBtn").textContent = TXT.flapBtn;
+
+      /* ---------- تحميل الرسومات ---------- */
+      const ASSET_BASE = "assets/images/game/";
+      const SPRITES = {};
+      const ASSET_LIST = {
+        birdIdle: "bird-idle.svg",
+        birdFlap: "bird-flap.svg",
+        birdEat: "bird-eat.svg",
+        birdHappy: "bird-happy.svg",
+        burger: "burger.svg",
+        chickenBurger: "chicken-burger.svg",
+        shawarma: "shawarma.svg",
+        sandwich: "sandwich.svg",
+        western: "western.svg",
+        pasta: "pasta.svg",
+        pizza: "pizza.svg",
+        fries: "fries.svg",
+        nuggets: "nuggets.svg",
+        salad: "salad.svg",
+        healthy: "healthy.svg",
+        sauce: "sauce.svg",
+        drink: "drink.svg",
+      };
+
+      Object.entries(ASSET_LIST).forEach(([key, file]) => {
+        const img = new Image();
+        img.src = ASSET_BASE + file;
+        img._ready = false;
+        img.onload = () => { img._ready = true; };
+        SPRITES[key] = img;
+      });
+
+      const FOOD_ITEMS = [
+        { key: "western",       fallback: "🍽️", snakePts: 25, birdPts: 5 },
+        { key: "pizza",         fallback: "🍕", snakePts: 25, birdPts: 5 },
+        { key: "burger",        fallback: "🍔", snakePts: 20, birdPts: 4 },
+        { key: "chickenBurger", fallback: "🍗", snakePts: 20, birdPts: 4 },
+        { key: "pasta",         fallback: "🍝", snakePts: 20, birdPts: 4 },
+        { key: "shawarma",      fallback: "🌯", snakePts: 15, birdPts: 3 },
+        { key: "sandwich",      fallback: "🥖", snakePts: 15, birdPts: 3 },
+        { key: "healthy",       fallback: "🥑", snakePts: 15, birdPts: 3 },
+        { key: "nuggets",       fallback: "🍗", snakePts: 15, birdPts: 3 },
+        { key: "salad",         fallback: "🥗", snakePts: 12, birdPts: 2 },
+        { key: "fries",         fallback: "🍟", snakePts: 10, birdPts: 2 },
+        { key: "sauce",         fallback: "🥫", snakePts: 10, birdPts: 2 },
+        { key: "drink",         fallback: "🥤", snakePts: 10, birdPts: 2 },
+      ];
+
+      function drawSprite(key, cx, cy, size, fallbackEmoji = "") {
+        const img = SPRITES[key];
+        if (img && img._ready && img.naturalWidth > 0) {
+          const ratio = img.naturalWidth / img.naturalHeight;
+          const dw = ratio >= 1 ? size : size * ratio;
+          const dh = ratio >= 1 ? size / ratio : size;
+          ctx.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
+          return true;
+        }
+        if (fallbackEmoji) {
+          ctx.fillStyle = "#ffffff";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.font = `${size * 0.8}px sans-serif`;
+          ctx.fillText(fallbackEmoji, cx, cy + 1);
+        }
+        return false;
+      }
+
+      /* ---------- أصوات 8-bit ---------- */
+      let soundOn = true, audioCtx = null;
+      function beep(freq = 520, dur = 0.065, type = "square") {
+        if (!soundOn) return;
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = type; osc.frequency.value = freq;
+          g.gain.setValueAtTime(0.055, audioCtx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          osc.connect(g); g.connect(audioCtx.destination);
+          osc.start(); osc.stop(audioCtx.currentTime + dur);
+        } catch (_) {}
+      }
+      $("#soundBtn").addEventListener("click", (e) => {
+        soundOn = !soundOn;
+        e.currentTarget.textContent = soundOn ? "🔊" : "🔇";
+        if (soundOn) beep(660, 0.06);
+      });
+      $("#themeBtn").addEventListener("click", () => {
+        const next = html.dataset.theme === "dark" ? "light" : "dark";
+        html.dataset.theme = next;
+        try { localStorage.setItem("demo-theme", next); } catch (_) {}
+      });
+
+      const canvas = $("#gameCanvas"), ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      const frame = $("#screenFrame"), overlay = $("#overlay");
+      const scoreEl = $("#scoreVal"), bestEl = $("#bestVal");
+
+      let currentGame = "snake";
+      let rafId = 0, running = false, paused = false, lastFrameT = 0;
+      let particles = [], floatTexts = [];
+
+      function spawnParticles(x, y, color, count = 10) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 1.5 + Math.random() * 3.5;
+          particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, r: 2.5 + Math.random() * 3, color });
+        }
+      }
+      function spawnFloatText(x, y, text, color = "#ffbd3f") {
+        floatTexts.push({ x, y, text, color, life: 1 });
+      }
+      function updateAndDrawFX(dtNorm) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dtNorm; p.y += p.vy * dtNorm; p.life -= 0.045 * dtNorm;
+          if (p.life <= 0) { particles.splice(i, 1); continue; }
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2); ctx.fill();
+        }
+        for (let i = floatTexts.length - 1; i >= 0; i--) {
+          const ft = floatTexts[i];
+          ft.y -= 1.1 * dtNorm; ft.life -= 0.03 * dtNorm;
+          if (ft.life <= 0) { floatTexts.splice(i, 1); continue; }
+          ctx.globalAlpha = Math.max(0, ft.life);
+          ctx.font = '800 18px "Tajawal", sans-serif';
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#151210";
+          ctx.fillText(ft.text, ft.x + 1.5, ft.y + 1.5);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
+      }
+      function triggerShake() {
+        frame.classList.remove("is-shake"); void frame.offsetWidth; frame.classList.add("is-shake");
+      }
+
+      /* ======================================================
+         اللعبة 1: الثعبان المتصل (FOOD SNAKE)
+      ====================================================== */
+      const GRID = 18, CELL = W / GRID;
+      const S = {
+        snake: [], dir: { x: 1, y: 0 }, nextDir: { x: 1, y: 0 },
+        food: null, bonus: null, bonusTimer: 0,
+        score: 0, best: Number(localStorage.getItem("demo-snake-best") || 0),
+        speedMs: 110, lastStep: 0,
+      };
+
+      function snakeFreeCell() {
+        while (true) {
+          const x = Math.floor(Math.random() * GRID), y = Math.floor(Math.random() * GRID);
+          if (!S.snake.some((s) => s.x === x && s.y === y) && (!S.food || S.food.x !== x || S.food.y !== y)) return { x, y };
+        }
+      }
+
+      function snakeReset() {
+        S.snake = [{ x: 9, y: 9 }, { x: 8, y: 9 }, { x: 7, y: 9 }, { x: 6, y: 9 }];
+        S.dir = { x: 1, y: 0 }; S.nextDir = { x: 1, y: 0 };
+        S.score = 0; S.bonus = null; S.bonusTimer = 0; particles = []; floatTexts = [];
+        const pick = FOOD_ITEMS[Math.floor(Math.random() * FOOD_ITEMS.length)];
+        S.food = { ...snakeFreeCell(), ...pick };
+        scoreEl.textContent = "0"; bestEl.textContent = S.best;
+      }
+
+      function snakeSetDir(code) {
+        if (currentGame !== "snake" || !running || paused) return;
+        const map = { U: { x: 0, y: -1 }, D: { x: 0, y: 1 }, L: { x: -1, y: 0 }, R: { x: 1, y: 0 } };
+        const nd = map[code];
+        if (nd && !(nd.x === -S.dir.x && nd.y === -S.dir.y)) S.nextDir = nd;
+      }
+
+      function snakeStep() {
+        S.dir = S.nextDir;
+        const head = { x: (S.snake[0].x + S.dir.x + GRID) % GRID, y: (S.snake[0].y + S.dir.y + GRID) % GRID };
+        if (S.snake.some((s) => s.x === head.x && s.y === head.y)) {
+          return showGameOver(S.score, S.best, "demo-snake-best", "snake");
+        }
+        S.snake.unshift(head);
+        let ate = false;
+        const hx = head.x * CELL + CELL / 2, hy = head.y * CELL + CELL / 2;
+        if (S.food && head.x === S.food.x && head.y === S.food.y) {
+          const prevBucket = Math.floor(S.score / 50);
+          const pts = S.food.snakePts || 10;
+          S.score += pts; ate = true; beep(680, 0.06);
+          spawnParticles(hx, hy, "#ffbd3f", 12);
+          spawnFloatText(hx, hy - 8, `+${pts}`);
+          const pick = FOOD_ITEMS[Math.floor(Math.random() * FOOD_ITEMS.length)];
+          S.food = { ...snakeFreeCell(), ...pick };
+          if (!S.bonus && Math.floor(S.score / 50) > prevBucket) { S.bonus = { ...snakeFreeCell(), emoji: "🌶️" }; S.bonusTimer = 42; }
+        } else if (S.bonus && head.x === S.bonus.x && head.y === S.bonus.y) {
+          S.score += 30; ate = true; S.bonus = null; beep(880, 0.11); triggerShake();
+          spawnParticles(hx, hy, "#ff4500", 18);
+          spawnFloatText(hx, hy - 8, "+30 🔥", "#ff5e00");
+        }
+        if (!ate) S.snake.pop();
+        if (S.bonus && --S.bonusTimer <= 0) S.bonus = null;
+        scoreEl.textContent = S.score;
+        if (S.score > S.best) { S.best = S.score; bestEl.textContent = S.best; try { localStorage.setItem("demo-snake-best", S.best); } catch (_) {} }
+      }
+
+      function snakeDraw(now, dtNorm) {
+        const cs = getComputedStyle(html);
+        ctx.clearRect(0, 0, W, H);
+        ctx.strokeStyle = cs.getPropertyValue("--screen-grid").trim();
+        ctx.lineWidth = 1;
+        for (let i = 1; i < GRID; i++) {
+          ctx.beginPath(); ctx.moveTo(i * CELL, 0); ctx.lineTo(i * CELL, H); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i * CELL); ctx.lineTo(W, i * CELL); ctx.stroke();
+        }
+
+        if (S.food) {
+          const fx = S.food.x * CELL + CELL / 2, fy = S.food.y * CELL + CELL / 2;
+          const p = 1 + Math.sin(now / 220) * 0.08;
+          ctx.fillStyle = "rgba(255, 189, 63, 0.25)";
+          ctx.beginPath(); ctx.arc(fx, fy, CELL * 0.65 * p, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+          drawSprite(S.food.key, fx, fy, CELL * 1.25 * p, S.food.fallback);
+        }
+        if (S.bonus) {
+          const bx = S.bonus.x * CELL + CELL / 2, by = S.bonus.y * CELL + CELL / 2;
+          const p = 1 + Math.sin(now / 100) * 0.16;
+          ctx.fillStyle = "rgba(255, 69, 0, 0.35)";
+          ctx.beginPath(); ctx.arc(bx, by, CELL * 0.68 * p, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1; ctx.fillStyle = "#ffffff";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `${CELL * 0.95}px sans-serif`;
+          ctx.save(); ctx.translate(bx, by); ctx.scale(p, p); ctx.fillText(S.bonus.emoji, 0, 1); ctx.restore();
+        }
+
+        const bodyClr = cs.getPropertyValue("--snake-body").trim();
+        const headClr = cs.getPropertyValue("--snake-head").trim();
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+
+        for (let idx = S.snake.length - 1; idx > 0; idx--) {
+          const a = S.snake[idx], b = S.snake[idx - 1];
+          if (Math.abs(a.x - b.x) > 1 || Math.abs(a.y - b.y) > 1) continue;
+          const t = idx / Math.max(1, S.snake.length - 1);
+          const w = CELL * (0.84 - t * 0.22);
+          ctx.strokeStyle = bodyClr; ctx.lineWidth = w;
+          ctx.beginPath();
+          ctx.moveTo(a.x * CELL + CELL / 2, a.y * CELL + CELL / 2);
+          ctx.lineTo(b.x * CELL + CELL / 2, b.y * CELL + CELL / 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.16)"; ctx.lineWidth = w * 0.34;
+          ctx.beginPath();
+          ctx.moveTo(a.x * CELL + CELL / 2 - 2, a.y * CELL + CELL / 2 - 2);
+          ctx.lineTo(b.x * CELL + CELL / 2 - 2, b.y * CELL + CELL / 2 - 2);
+          ctx.stroke();
+        }
+
+        const head = S.snake[0];
+        if (head) {
+          const cx = head.x * CELL + CELL / 2, cy = head.y * CELL + CELL / 2;
+          const rad = CELL * 0.48;
+          ctx.fillStyle = headClr;
+          ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
+          ctx.beginPath(); ctx.arc(cx - 3, cy - 3, rad * 0.32, 0, Math.PI * 2); ctx.fill();
+
+          const ex1 = cx + S.dir.x * 4 - S.dir.y * 4.8, ey1 = cy + S.dir.y * 4 + S.dir.x * 4.8;
+          const ex2 = cx + S.dir.x * 4 + S.dir.y * 4.8, ey2 = cy + S.dir.y * 4 - S.dir.x * 4.8;
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath(); ctx.arc(ex1, ey1, 3.4, 0, Math.PI * 2); ctx.arc(ex2, ey2, 3.4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#151210";
+          ctx.beginPath(); ctx.arc(ex1 + S.dir.x * 1.2, ey1 + S.dir.y * 1.2, 1.8, 0, Math.PI * 2); ctx.arc(ex2 + S.dir.x * 1.2, ey2 + S.dir.y * 1.2, 1.8, 0, Math.PI * 2); ctx.fill();
+        }
+        updateAndDrawFX(dtNorm);
+      }
+
+      /* ======================================================
+         اللعبة 2: طائر الشيف (CHEF BIRD)
+      ====================================================== */
+      const F = {
+        y: H * 0.45, vy: 0, pipes: [], snacks: [], pipeTimer: 0,
+        waiting: true, flapTimer: 0, happyTimer: 0,
+        score: 0, best: Number(localStorage.getItem("demo-flappy-best") || 0),
+        gravity: 0.21, lift: -5.2, maxFall: 5.5,
+        pipeSpeed: 1.95, pipeInterval: 1.8, gap: 142, pipeW: 54,
+      };
+
+      function flappyReset() {
+        F.y = H * 0.45; F.vy = 0; F.pipes = []; F.snacks = []; F.pipeTimer = 0.6;
+        F.score = 0; F.waiting = true; F.flapTimer = 0; F.happyTimer = 0;
+        particles = []; floatTexts = [];
+        scoreEl.textContent = "0"; bestEl.textContent = F.best;
+      }
+
+      function flappyJump() {
+        if (currentGame !== "flappy") return;
+        if (!running) { startActiveGame(); return; }
+        if (F.waiting) F.waiting = false;
+        F.vy = F.lift;
+        F.flapTimer = 0.22;
+        beep(520, 0.05, "triangle");
+        spawnParticles(90, F.y + 8, "#fff7e6", 5);
+      }
+
+      function flappyUpdateAndDraw(now, dtSec, dtNorm) {
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        if (html.dataset.theme === "dark") { sky.addColorStop(0, "#1c1713"); sky.addColorStop(1, "#2f2419"); }
+        else { sky.addColorStop(0, "#ffe4b5"); sky.addColorStop(1, "#ffd280"); }
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = html.dataset.theme === "dark" ? "rgba(255,247,230,0.06)" : "rgba(255,255,255,0.52)";
+        const cloudShift = (now * 0.02) % (W + 120);
+        for (let c = 0; c < 3; c++) {
+          const cx = ((W + 60) - ((cloudShift + c * 170) % (W + 120)));
+          const cy = 65 + c * 55;
+          ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.arc(cx + 18, cy - 6, 24, 0, Math.PI * 2); ctx.arc(cx + 38, cy, 18, 0, Math.PI * 2); ctx.fill();
+        }
+
+        if (F.flapTimer > 0) F.flapTimer -= dtSec;
+        if (F.happyTimer > 0) F.happyTimer -= dtSec;
+
+        const birdX = 105, birdR = 15;
+        let nearSnack = false;
+
+        if (running && !paused) {
+          if (F.waiting) {
+            F.y = H * 0.45 + Math.sin(now / 260) * 7;
+          } else {
+            F.vy = Math.min(F.maxFall, F.vy + F.gravity * dtNorm);
+            F.y += F.vy * dtNorm;
+
+            F.pipeTimer += dtSec;
+            if (F.pipeTimer >= F.pipeInterval) {
+              F.pipeTimer = 0;
+              const topH = 55 + Math.random() * (H - F.gap - 140);
+              F.pipes.push({ x: W + 10, top: topH, passed: false });
+              if (Math.random() < 0.65) {
+                const pick = FOOD_ITEMS[Math.floor(Math.random() * FOOD_ITEMS.length)];
+                F.snacks.push({ x: W + 10 + F.pipeW / 2, y: topH + F.gap / 2, ...pick, taken: false });
+              }
+            }
+
+            for (let i = F.pipes.length - 1; i >= 0; i--) {
+              const p = F.pipes[i];
+              p.x -= F.pipeSpeed * dtNorm;
+              if (!p.passed && p.x + F.pipeW < birdX) {
+                p.passed = true; F.score++;
+                scoreEl.textContent = F.score;
+                beep(720, 0.06);
+                if (F.score > F.best) { F.best = F.score; bestEl.textContent = F.best; try { localStorage.setItem("demo-flappy-best", F.best); } catch (_) {} }
+              }
+              if (birdX + birdR > p.x && birdX - birdR < p.x + F.pipeW) {
+                if (F.y - birdR < p.top || F.y + birdR > p.top + F.gap) {
+                  return showGameOver(F.score, F.best, "demo-flappy-best", "flappy");
+                }
+              }
+              if (p.x + F.pipeW < -10) F.pipes.splice(i, 1);
+            }
+
+            for (let i = F.snacks.length - 1; i >= 0; i--) {
+              const sn = F.snacks[i];
+              sn.x -= F.pipeSpeed * dtNorm;
+              const dist = Math.hypot(sn.x - birdX, sn.y - F.y);
+              if (dist < 85 && sn.x > birdX - 10) nearSnack = true;
+              if (dist < 30) {
+                const bonusPts = sn.birdPts || 2;
+                F.score += bonusPts;
+                F.happyTimer = 0.65;
+                scoreEl.textContent = F.score;
+                beep(880, 0.09);
+                spawnParticles(sn.x, sn.y, "#ffbd3f", 14);
+                spawnFloatText(sn.x, sn.y - 10, `+${bonusPts} ${sn.fallback}`, "#ffbd3f");
+                if (F.score > F.best) { F.best = F.score; bestEl.textContent = F.best; try { localStorage.setItem("demo-flappy-best", F.best); } catch (_) {} }
+                F.snacks.splice(i, 1);
+                continue;
+              }
+              if (sn.x < -30) F.snacks.splice(i, 1);
+            }
+
+            if (F.y + birdR > H - 22 || F.y - birdR < 0) {
+              return showGameOver(F.score, F.best, "demo-flappy-best", "flappy");
+            }
+          }
+        }
+
+        F.pipes.forEach((p) => {
+          const grad = ctx.createLinearGradient(p.x, 0, p.x + F.pipeW, 0);
+          grad.addColorStop(0, "#ee7a1a"); grad.addColorStop(0.5, "#ffbd3f"); grad.addColorStop(1, "#c85d0a");
+          ctx.fillStyle = grad; ctx.strokeStyle = "#151210"; ctx.lineWidth = 2.5;
+          ctx.fillRect(p.x, -4, F.pipeW, p.top + 4); ctx.strokeRect(p.x, -4, F.pipeW, p.top + 4);
+          ctx.fillRect(p.x - 4, p.top - 18, F.pipeW + 8, 18); ctx.strokeRect(p.x - 4, p.top - 18, F.pipeW + 8, 18);
+          const botY = p.top + F.gap;
+          ctx.fillRect(p.x, botY, F.pipeW, H - botY); ctx.strokeRect(p.x, botY, F.pipeW, H - botY);
+          ctx.fillRect(p.x - 4, botY, F.pipeW + 8, 18); ctx.strokeRect(p.x - 4, botY, F.pipeW + 8, 18);
+        });
+
+        F.snacks.forEach((sn) => {
+          const bob = Math.sin(now / 420) * 3;
+          ctx.fillStyle = "rgba(255, 189, 63, 0.25)";
+          ctx.beginPath(); ctx.arc(sn.x, sn.y + bob, 20, 0, Math.PI * 2); ctx.fill();
+          drawSprite(sn.key, sn.x, sn.y + bob, 36, sn.fallback);
+        });
+
+        ctx.fillStyle = "#2b241d"; ctx.fillRect(0, H - 22, W, 22);
+        ctx.fillStyle = "#f5a21d"; ctx.fillRect(0, H - 22, W, 4);
+
+        let birdKey = "birdIdle";
+        if (F.happyTimer > 0) birdKey = "birdHappy";
+        else if (nearSnack) birdKey = "birdEat";
+        else if (F.flapTimer > 0 || (F.waiting && Math.sin(now / 180) > 0.2)) birdKey = "birdFlap";
+
+        ctx.save();
+        ctx.translate(birdX, F.y);
+        const tilt = F.waiting ? 0 : Math.max(-0.35, Math.min(0.6, F.vy * 0.075));
+        ctx.rotate(tilt);
+        drawSprite(birdKey, 0, 0, 56, "🐤");
+        ctx.restore();
+
+        if (running && F.waiting) {
+          ctx.save();
+          ctx.font = '700 16px "Tajawal", sans-serif';
+          ctx.textAlign = "center";
+          ctx.fillStyle = html.dataset.theme === "dark" ? "#ffbd3f" : "#261c14";
+          ctx.globalAlpha = 0.72 + Math.sin(now / 260) * 0.28;
+          ctx.fillText(TXT.tapReady, W / 2, H * 0.68);
+          ctx.restore();
+        }
+
+        updateAndDrawFX(dtNorm);
+      }
+
+      /* ======================================================
+         التشغيل والتبديل بين الألعاب
+      ====================================================== */
+      function setOverlayArt(imgKey, fallbackEmoji) {
+        const img = SPRITES[imgKey];
+        if (img && img._ready) {
+          $("#ovMedia").innerHTML = `<img class="ov-art" src="${img.src}" alt="">`;
+        } else {
+          $("#ovMedia").innerHTML = `<div class="ov-emoji">${fallbackEmoji}</div>`;
+        }
+      }
+
+      function showGameOver(sc, bst, key, game) {
+        running = false;
+        beep(170, 0.25, "sawtooth");
+        triggerShake();
+        if (sc > bst) {
+          bst = sc;
+          if (game === "snake") S.best = bst; else F.best = bst;
+          bestEl.textContent = bst;
+          try { localStorage.setItem(key, String(bst)); } catch (_) {}
+        }
+        setOverlayArt(game === "flappy" ? "birdHappy" : "burger", sc >= 20 ? "🏆🔥" : "💥");
+        $("#ovTitle").textContent = TXT.over;
+        $("#ovSub").textContent = isEn ? `Score: ${sc} • Best: ${bst}` : `نتيجتك: ${sc} • أعلى رقم: ${bst}`;
+        $("#playBtn").textContent = TXT.again;
+        overlay.hidden = false;
+      }
+
+      function switchGame(name) {
+        currentGame = name;
+        running = false; paused = false; lastFrameT = 0;
+        cancelAnimationFrame(rafId);
+
+        $("#gameTabs").querySelectorAll(".game-tab").forEach((b) => b.classList.toggle("is-active", b.dataset.game === name));
+        const isSnake = name === "snake";
+        $("#speedGroup").hidden = !isSnake;
+        $("#snakePad").hidden = !isSnake;
+        $("#flappyPad").hidden = isSnake;
+        $("#hintBar").textContent = isSnake ? TXT.snakeHint : TXT.flappyHint;
+
+        if (isSnake) {
+          snakeReset();
+          setOverlayArt("burger", "🐍🍔");
+          $("#ovTitle").textContent = "FOOD SNAKE";
+          $("#ovSub").textContent = TXT.snakeSub;
+        } else {
+          flappyReset();
+          setOverlayArt("birdFlap", "🐤✨");
+          $("#ovTitle").textContent = "CHEF BIRD";
+          $("#ovSub").textContent = TXT.flappySub;
+        }
+        $("#playBtn").textContent = TXT.play;
+        overlay.hidden = false;
+        rafId = requestAnimationFrame(mainLoop);
+      }
+
+      function mainLoop(now) {
+        if (!lastFrameT) lastFrameT = now;
+        const dtSec = Math.min(0.05, Math.max(0.004, (now - lastFrameT) / 1000));
+        const dtNorm = dtSec * 60;
+        lastFrameT = now;
+
+        if (currentGame === "snake") {
+          if (running && !paused && now - S.lastStep >= S.speedMs) {
+            S.lastStep = now;
+            snakeStep();
+          }
+          snakeDraw(now, dtNorm);
+        } else {
+          flappyUpdateAndDraw(now, dtSec, dtNorm);
+        }
+        rafId = requestAnimationFrame(mainLoop);
+      }
+
+      function startActiveGame() {
+        if (currentGame === "snake") { snakeReset(); S.lastStep = performance.now(); }
+        else { flappyReset(); }
+        running = true; paused = false;
+        $("#pauseBtn").textContent = "⏸";
+        overlay.hidden = true;
+        beep(520, 0.06);
+      }
+
+      $("#playBtn").addEventListener("click", (e) => { e.stopPropagation(); startActiveGame(); });
+      $("#gameTabs").addEventListener("click", (e) => {
+        const b = e.target.closest(".game-tab[data-game]");
+        if (b && b.dataset.game !== currentGame) switchGame(b.dataset.game);
+      });
+
+      $("#pauseBtn").addEventListener("click", () => {
+        if (!running || currentGame !== "snake") return;
+        paused = !paused;
+        $("#pauseBtn").textContent = paused ? "▶" : "⏸";
+        beep(paused ? 320 : 540, 0.05);
+      });
+
+      $("#speedGroup").addEventListener("click", (e) => {
+        const b = e.target.closest(".spd-btn");
+        if (!b) return;
+        $("#speedGroup").querySelectorAll(".spd-btn").forEach((x) => x.classList.remove("is-on"));
+        b.classList.add("is-on");
+        S.speedMs = Number(b.dataset.ms);
+      });
+
+      document.querySelectorAll(".dkey[data-dir]").forEach((btn) => {
+        const fire = (e) => { e.preventDefault(); snakeSetDir(btn.dataset.dir); };
+        btn.addEventListener("touchstart", fire, { passive: false });
+        btn.addEventListener("mousedown", fire);
+      });
+
+      const fireFlap = (e) => { if (currentGame === "flappy" && running) { e.preventDefault(); flappyJump(); } };
+      $("#flapBtn").addEventListener("touchstart", fireFlap, { passive: false });
+      $("#flapBtn").addEventListener("mousedown", fireFlap);
+      frame.addEventListener("touchstart", (e) => {
+        if (currentGame === "flappy" && running && !e.target.closest(".overlay")) { e.preventDefault(); flappyJump(); }
+      }, { passive: false });
+      frame.addEventListener("mousedown", (e) => {
+        if (currentGame === "flappy" && running && !e.target.closest(".overlay")) flappyJump();
+      });
+
+      window.addEventListener("keydown", (e) => {
+        const k = e.key.toLowerCase();
+        if (currentGame === "flappy") {
+          if (k === " " || k === "arrowup" || k === "w") { e.preventDefault(); flappyJump(); }
+          return;
+        }
+        if (k === "arrowup" || k === "w") { e.preventDefault(); snakeSetDir("U"); }
+        else if (k === "arrowdown" || k === "s") { e.preventDefault(); snakeSetDir("D"); }
+        else if (k === "arrowleft" || k === "a") { e.preventDefault(); snakeSetDir("L"); }
+        else if (k === "arrowright" || k === "d") { e.preventDefault(); snakeSetDir("R"); }
+        else if (k === " ") { e.preventDefault(); if (!running) startActiveGame(); else $("#pauseBtn").click(); }
+      });
+
+      let sx = 0, sy = 0;
+      frame.addEventListener("touchstart", (e) => {
+        if (currentGame === "snake" && e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }
+      }, { passive: true });
+      frame.addEventListener("touchend", (e) => {
+        if (currentGame !== "snake" || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) < 20 && Math.abs(dy) < 20) return;
+        if (Math.abs(dx) > Math.abs(dy)) snakeSetDir(dx > 0 ? "R" : "L");
+        else snakeSetDir(dy > 0 ? "D" : "U");
+      }, { passive: true });
+
+      switchGame("snake");
+    })();
+  </script>
+</body>
+</html>
