@@ -1,0 +1,19 @@
+{
+  "name": "Demo Menu | المنيو التفاعلي",
+  "short_name": "Demo Menu",
+  "description": "نموذج منيو إلكتروني تفاعلي يعمل أونلاين وبدون إنترنت",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#16120f",
+  "theme_color": "#f5a21d",
+  "icons": [
+    {
+      "src": "assets/images/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
