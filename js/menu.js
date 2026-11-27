@@ -62,11 +62,11 @@
 
   // شعارات الأقسام المرسومة (SVG)
 const CAT_IMAGES = {
-    shawarma: "assets/images/game/shawarma.png",
-    burgers: "assets/images/game/burger.png",
-    meals: "assets/images/game/pizza.png",
-    starters: "assets/images/game/fries.png",
-    drinks: "assets/images/game/drink.png",
+    shawarma: "assets/images/game/shawarma.svg",
+    burgers: "assets/images/game/burger.svg",
+    meals: "assets/images/game/pizza.svg",
+    starters: "assets/images/game/fries.svg",
+    drinks: "assets/images/game/drink.svg",
   };
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
   const catIconHtml = (c) =>
