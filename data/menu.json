@@ -1,0 +1,55 @@
+{
+  "restaurant": {
+    "name": "YOUR BRAND",
+    "name_en": "YOUR BRAND",
+    "tagline": "نموذج منيو إلكتروني تفاعلي لهوية مطعمك",
+    "tagline_en": "Interactive Digital Menu Demo",
+    "logo": "assets/images/logo.svg",
+    "currency": "ل.س",
+    "currency_en": "SYP",
+    "contact": {
+      "phones": [
+        {
+          "label": "لطلب تصميم مشابه (واتساب / اتصال)",
+          "label_en": "Order Custom Menu (Call / WhatsApp)",
+          "number": "0997056205",
+          "display": "099 705 6205"
+        }
+      ],
+      "address": "تصميم وتطوير: منار سالم (@poinr_m) — متاح لجميع المطاعم والكافيهات",
+      "address_en": "Designed & Crafted by Manar Salem (@poinr_m) — Custom Menus for Restaurants",
+      "hours": "يعمل 24/7 أونلاين وبدون إنترنت (Offline PWA)",
+      "hours_en": "Works 24/7 Online & Offline (PWA)"
+    },
+    "social": {
+      "instagram": "https://www.instagram.com/poinr_m/",
+      "facebook": "https://www.facebook.com/",
+      "map": ""
+    }
+  },
+  "categories": [
+    { "id": "shawarma", "name": "الشاورما", "name_en": "Shawarma", "icon": "🌯", "visible": true },
+    { "id": "burgers", "name": "البرغر والسندويش", "name_en": "Burgers & Sandwiches", "icon": "🍔", "visible": true },
+    { "id": "meals", "name": "الوجبات والبيتزا", "name_en": "Meals & Pizza", "icon": "🍕", "visible": true },
+    { "id": "starters", "name": "المقبلات والسلطات", "name_en": "Starters & Salads", "icon": "🍟", "visible": true },
+    { "id": "drinks", "name": "المشروبات", "name_en": "Drinks", "icon": "🥤", "visible": true }
+  ],
+  "items": [
+    { "id": 1, "category": "shawarma", "name": "الشاورما العادية", "name_en": "Classic Shawarma", "description": "دجاج مشوي، ثوم، مخلل", "description_en": "Grilled chicken, garlic, pickles", "price": 220, "calories": 460, "image": "", "available": true, "featured": false, "tags": [], "allergens": ["gluten", "eggs"] },
+    { "id": 2, "category": "shawarma", "name": "شاورما بانيه", "name_en": "Shawarma Pane", "description": "دجاج مشوي، جبنة، فطر، ذرة، بطاطا، صوص مايونيز وشيدر، كورن فليكس", "description_en": "Chicken, cheese, mushroom, corn, fries, mayo & cheddar sauce, cornflakes", "price": 380, "calories": 780, "image": "", "available": true, "featured": true, "tags": [], "allergens": ["gluten", "dairy", "eggs"] },
+
+    { "id": 3, "category": "burgers", "name": "سبايسي زنجر", "name_en": "Spicy Zinger", "description": "دجاج مقرمش حار، جبن شيدر، خس، مخلل، صوص حار", "description_en": "Spicy crispy chicken, cheddar, lettuce, pickles, hot sauce", "price": 360, "calories": 640, "image": "", "available": true, "featured": true, "tags": ["spicy"], "allergens": ["gluten", "dairy", "eggs", "sesame"] },
+    { "id": 4, "category": "burgers", "name": "سموكي بيف برغر", "name_en": "Smoky Beef Burger", "description": "لحم مشوي، جبن شيدر، بصل مكرمل، صوص باربكيو مدخن", "description_en": "Grilled beef, cheddar, caramelized onion, smoky BBQ sauce", "price": 440, "calories": 710, "image": "", "available": true, "featured": false, "tags": [], "allergens": ["gluten", "dairy", "sesame", "soy"] },
+    { "id": 5, "category": "burgers", "name": "سندويش فاهيتا", "name_en": "Fajita Sandwich", "description": "شرائح دجاج بالخضار، جبنة موزاريلا، ذرة، صوص أفوكادو ومايونيز", "description_en": "Chicken fajita with peppers, mozzarella, corn, mayo", "price": 330, "calories": 610, "image": "", "available": true, "featured": false, "tags": [], "allergens": ["gluten", "dairy", "eggs"] },
+
+    { "id": 6, "category": "meals", "name": "بيتزا الفصول الأربعة", "name_en": "Four Seasons Pizza", "description": "موزاريلا، فطر، فليفلة، زيتون، ذرة، سلامي", "description_en": "Mozzarella, mushroom, peppers, olives, corn, salami", "price": 520, "calories": 940, "image": "", "available": true, "featured": true, "tags": [], "allergens": ["gluten", "dairy"] },
+    { "id": 7, "category": "meals", "name": "كوردن بلو", "name_en": "Cordon Bleu", "description": "صدر دجاج محشي بالجبن والحبش المدخن مع صوص الكريمة والبطاطا", "description_en": "Chicken stuffed with cheese & smoked turkey, creamy sauce, fries", "price": 590, "calories": 890, "image": "", "available": true, "featured": false, "tags": [], "allergens": ["gluten", "dairy", "eggs"] },
+    { "id": 8, "category": "meals", "name": "باستا ألفريدو", "name_en": "Alfredo Pasta", "description": "باستا، دجاج مشوي، فطر فريش، كريمة طبخ، جبنة بارميزان", "description_en": "Pasta, grilled chicken, fresh mushroom, cream, parmesan", "price": 460, "calories": 760, "image": "", "available": true, "featured": false, "tags": [], "allergens": ["gluten", "dairy"] },
+
+    { "id": 9, "category": "starters", "name": "جوانح بوفالو", "name_en": "Buffalo Wings", "description": "أجنحة دجاج مقرمشة مغطاة بصوص البوفالو الحار مع بطاطا", "description_en": "Crispy wings tossed in spicy buffalo sauce with fries", "price": 320, "calories": 490, "image": "", "available": true, "featured": true, "tags": ["spicy"], "allergens": ["soy", "sesame"] },
+    { "id": 10, "category": "starters", "name": "بوم فريت (بطاطا مقلية)", "name_en": "Pommes Frites", "description": "بطاطا ذهبية مقرمشة مع الكاتشب والثوم", "description_en": "Golden crispy fries with ketchup & garlic", "price": 150, "calories": 310, "image": "", "available": true, "featured": false, "tags": ["vegetarian"], "allergens": [] },
+
+    { "id": 11, "category": "drinks", "name": "ليمون بالنعناع", "name_en": "Lemon Mint", "description": "عصير ليمون طازج مع نعناع وثلج", "description_en": "Fresh lemon juice with mint & ice", "price": 120, "calories": 110, "image": "", "available": true, "featured": false, "tags": ["vegetarian"], "allergens": [] },
+    { "id": 12, "category": "drinks", "name": "كولا باردة", "name_en": "Cold Cola", "description": "مشروب غازي بارد", "description_en": "Chilled soft drink", "price": 80, "calories": 140, "image": "", "available": true, "featured": false, "tags": [], "allergens": [] }
+  ]
+}
