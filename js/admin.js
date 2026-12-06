@@ -1,4 +1,4 @@
-/* ========== لوحة إدارة Demo Menu (Firebase Auth + Firestore مقسّم) ========== */
+/* ========== لوحة إدارة Demo Menu (Firebase Auth + Firestore مقسّم + الطلبات والبيجر) ========== */
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const STORAGE_KEY = "demo-menu-live";
@@ -10,6 +10,7 @@
 
   function toast(msg) {
     const t = $("#adminToast");
+    if (!t) return;
     t.textContent = msg;
     t.classList.add("is-on");
     clearTimeout(t._tm);
@@ -45,6 +46,7 @@
     pinErr.textContent = "";
     lockScreen.hidden = true;
     toast(`أهلاً بك يا ${user.displayName || email} 👋`);
+    loadOrderSettingsUI();
   }
 
   window.addEventListener("demo-auth-change", (e) => handleAuthUser(e.detail));
@@ -479,6 +481,227 @@
     if (e.key === FEEDBACK_KEY) renderReviews();
   });
 
+  /* ---------- 4) إدارة الطلبات والبيجر + الكوبونات + إعدادات الطلبات ---------- */
+  let liveOrders = [];
+  let orderFilter = "PENDING_VERIFICATION";
+
+  $("#orderStatusFilters")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-ofilter]");
+    if (!b) return;
+    orderFilter = b.dataset.ofilter;
+    $("#orderStatusFilters").querySelectorAll("button").forEach((btn) => btn.classList.toggle("btn--pri", btn === b));
+    renderAdminOrders();
+  });
+
+  function renderAdminOrders() {
+    const grid = $("#ordersAdminGrid");
+    if (!grid) return;
+    const cntEl = $("#cntOrders");
+    if (cntEl) cntEl.textContent = liveOrders.filter((o) => o.status === "PENDING_VERIFICATION").length;
+
+    const list = liveOrders.filter((o) => {
+      if (orderFilter === "ACTIVE") return ["CONFIRMED", "PREPARING", "READY"].includes(o.status);
+      return o.status === orderFilter;
+    });
+
+    if (!list.length) {
+      grid.innerHTML = `<p class="card-sub">لا توجد طلبات في هذا القسم حالياً.</p>`;
+      return;
+    }
+
+    grid.innerHTML = list.map((o) => {
+      const isCOD = o.payment?.method === "COD";
+      const itemsTxt = (o.items || []).map((i) => `${esc(i.name)} ×${i.qty}`).join(" • ");
+      let btns = "";
+      if (o.status === "PENDING_VERIFICATION") {
+        btns = `
+          <button class="btn btn--sm btn--ok" type="button" data-ostatus="${o.id}:CONFIRMED">✓ قبول وتأكيد</button>
+          <button class="btn btn--sm btn--danger" type="button" data-oreject="${o.id}">✕ رفض</button>
+        `;
+      } else if (o.status === "CONFIRMED") {
+        btns = `<button class="btn btn--sm btn--pri" type="button" data-ostatus="${o.id}:PREPARING">🔥 بدء التحضير</button>`;
+      } else if (o.status === "PREPARING") {
+        btns = `<button class="btn btn--sm btn--ok" type="button" data-ostatus="${o.id}:READY">🔔 جاهز (تنبيه البيجر)</button>`;
+      } else if (o.status === "READY") {
+        btns = `<button class="btn btn--sm" type="button" data-ostatus="${o.id}:COMPLETED">✓ تم التسليم</button>`;
+      }
+
+      return `
+        <article class="card">
+          <div class="card-top">
+            <h3 class="card-title" dir="ltr">${esc(o.orderNumber)}</h3>
+            <span class="pill">${Number(o.pricing?.totalDue || 0).toLocaleString("en-US")} ل.س</span>
+          </div>
+          <p class="card-sub">👤 ${esc(o.customer?.name)} — ${esc(o.customer?.phone)} (${o.orderType === "delivery" ? "توصيل" : "استلام"})</p>
+          <p class="card-sub">${itemsTxt}</p>
+          ${o.kitchenNotes ? `<p class="card-sub" style="color:var(--cheddar-light)">📝 ${esc(o.kitchenNotes)}</p>` : ""}
+          ${o.deliveryInfo?.addressText ? `<p class="card-sub">📍 ${esc(o.deliveryInfo.addressText)} ${o.deliveryInfo.mapsUrl ? `<a href="${esc(o.deliveryInfo.mapsUrl)}" target="_blank" style="color:var(--cheddar)">[الخريطة ↗]</a>` : ""}</p>` : ""}
+          <div class="card-meta">
+            <span class="pill">${isCOD ? "💵 عند الاستلام" : "💳 شام كاش"}</span>
+            ${o.coupon ? `<span class="pill">🎟️ ${esc(o.coupon.code)}</span>` : ""}
+            ${o.payment?.receiptData ? `<button class="btn btn--sm" type="button" data-view-rcpt="${o.id}">📄 معاينة الإيصال</button>` : ""}
+          </div>
+          <div class="card-foot">
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap">${btns}</div>
+            <a class="btn btn--sm" href="track.html?order=${encodeURIComponent(o.orderNumber)}" target="_blank">البيجر ↗</a>
+          </div>
+        </article>
+      `;
+    }).join("");
+  }
+
+  $("#ordersAdminGrid")?.addEventListener("click", async (e) => {
+    const stBtn = e.target.closest("[data-ostatus]");
+    if (stBtn) {
+      const [id, status] = stBtn.dataset.ostatus.split(":");
+      const payload = { status };
+      if (status === "CONFIRMED") {
+        payload.verification = { verifiedBy: window.DemoCloud?.currentUser?.email || "Admin", verifiedAt: Date.now(), rejectionReason: null };
+      }
+      await window.DemoCloud?.updateOrder(id, payload);
+      toast("تم تحديث حالة الطلب والبيجر ⚡");
+      return;
+    }
+    const rejBtn = e.target.closest("[data-oreject]");
+    if (rejBtn) {
+      const reason = prompt("اكتب سبب الرفض (سيظهر للزبون):", "المبلغ غير مطابق أو الإيصال غير واضح");
+      if (!reason) return;
+      await window.DemoCloud?.updateOrder(rejBtn.dataset.oreject, {
+        status: "REJECTED",
+        verification: { verifiedBy: window.DemoCloud?.currentUser?.email || "Admin", verifiedAt: Date.now(), rejectionReason: reason }
+      });
+      toast("تم رفض الطلب");
+      return;
+    }
+    const rcptBtn = e.target.closest("[data-view-rcpt]");
+    if (rcptBtn) {
+      const ord = liveOrders.find((x) => x.id === rcptBtn.dataset.viewRcpt);
+      if (!ord?.payment?.receiptData) return;
+      $("#receiptDlgBody").innerHTML = ord.payment.receiptType === "pdf"
+        ? `<iframe src="${ord.payment.receiptData}" style="width:100%;height:65vh;border:0;border-radius:14px;background:#fff"></iframe>`
+        : `<img src="${ord.payment.receiptData}" style="max-height:65vh;max-width:100%;border-radius:14px">`;
+      $("#receiptDlg").hidden = false;
+    }
+  });
+  $("#closeReceiptDlg")?.addEventListener("click", () => ($("#receiptDlg").hidden = true));
+
+  async function runAdminAutoCleanup() {
+    const hours = Number($("#osAutoDelete")?.value || 0);
+    if (hours <= 0 || !liveOrders.length) return;
+    const now = Date.now();
+    const maxAgeMs = hours * 3600 * 1000;
+    for (const o of liveOrders) {
+      const createdMs = o.createdAt?.toMillis ? o.createdAt.toMillis() : null;
+      if ((o.expiresAtMs && now >= o.expiresAtMs) || (createdMs && (now - createdMs) >= maxAgeMs)) {
+        await window.DemoCloud?.deleteOrder(o.id);
+      }
+    }
+  }
+
+  window.addEventListener("demo-cloud-orders", async (e) => {
+    liveOrders = e.detail || [];
+    renderAdminOrders();
+    await runAdminAutoCleanup();
+  });
+  setInterval(runAdminAutoCleanup, 60000);
+
+  // الكوبونات
+  $("#admCpTarget")?.addEventListener("change", (e) => {
+    $("#admCpPhoneWrap").hidden = e.target.value !== "phone";
+  });
+
+  $("#newCouponForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const targetType = $("#admCpTarget").value;
+    const ok = await window.DemoCloud?.addCoupon({
+      code: $("#admCpCode").value.trim().toUpperCase(),
+      discountType: $("#admCpType").value,
+      discountValue: Number($("#admCpVal").value),
+      targetType,
+      targetPhone: targetType === "phone" ? $("#admCpPhone").value.trim() : null,
+      maxUses: Number($("#admCpMax").value || 0),
+      usedCount: 0,
+      minSubtotal: Number($("#admCpMin").value || 0),
+      active: true
+    });
+    if (ok) {
+      e.target.reset();
+      $("#admCpPhoneWrap").hidden = true;
+      toast("تم إنشاء الكوبون بنجاح 🎟️");
+    } else {
+      toast("فشل إنشاء الكوبون! تحقق من قواعد Firestore");
+    }
+  });
+
+  window.addEventListener("demo-cloud-coupons", (e) => {
+    const list = e.detail || [];
+    const grid = $("#couponsAdminGrid");
+    if (!grid) return;
+    const cntEl = $("#cntCoupons");
+    if (cntEl) cntEl.textContent = list.length;
+    grid.innerHTML = list.map((c) => `
+      <article class="card${c.active ? "" : " is-hidden"}">
+        <div class="card-top">
+          <h3 class="card-title" dir="ltr">${esc(c.code)}</h3>
+          <span class="pill">${c.discountType === "percent" ? c.discountValue + "%" : Number(c.discountValue).toLocaleString("en-US") + " ل.س"}</span>
+        </div>
+        <p class="card-sub">الاستخدام: ${c.usedCount || 0} / ${c.maxUses || "∞"}</p>
+        <div class="card-foot">
+          <button class="btn btn--sm" type="button" data-tog-cp="${c.id}:${!c.active}">${c.active ? "إيقاف" : "تفعيل"}</button>
+          <button class="btn btn--sm btn--danger" type="button" data-del-cp="${c.id}">🗑️</button>
+        </div>
+      </article>
+    `).join("");
+  });
+
+  $("#couponsAdminGrid")?.addEventListener("click", async (e) => {
+    const tog = e.target.closest("[data-tog-cp]");
+    if (tog) {
+      const [id, next] = tog.dataset.togCp.split(":");
+      await window.DemoCloud?.updateCoupon(id, { active: next === "true" });
+    }
+    const del = e.target.closest("[data-del-cp]");
+    if (del && confirm("حذف الكوبون؟")) await window.DemoCloud?.deleteCoupon(del.dataset.delCp);
+  });
+
+  // إعدادات الطلبات
+  async function loadOrderSettingsUI() {
+    if (!window.DemoCloud?.fetchOrderSettings) return;
+    const s = await window.DemoCloud.fetchOrderSettings();
+    if (!s) return;
+    if (s.whatsappPhone && $("#osWhatsapp")) $("#osWhatsapp").value = s.whatsappPhone;
+    if (s.shamCashHolder && $("#osScHolder")) $("#osScHolder").value = s.shamCashHolder;
+    if (s.shamCashAccount && $("#osScAccount")) $("#osScAccount").value = s.shamCashAccount;
+    if ($("#osDeliveryFee")) $("#osDeliveryFee").value = s.deliveryFee ?? 0;
+    if ($("#osServiceFee")) $("#osServiceFee").value = s.serviceFee ?? 0;
+    if (s.feeBearer && $("#osFeeBearer")) $("#osFeeBearer").value = s.feeBearer;
+    if ($("#osAutoDelete")) $("#osAutoDelete").value = String(s.autoDeleteHours ?? 0);
+    if ($("#osEnableSc")) $("#osEnableSc").checked = s.enableShamCash !== false;
+    if ($("#osEnableCod")) $("#osEnableCod").checked = s.enableCOD !== false;
+  }
+
+  $("#orderSettingsForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const ok = await window.DemoCloud?.saveOrderSettings({
+      whatsappPhone: $("#osWhatsapp").value.trim(),
+      shamCashHolder: $("#osScHolder").value.trim(),
+      shamCashAccount: $("#osScAccount").value.trim(),
+      deliveryFee: Number($("#osDeliveryFee").value || 0),
+      serviceFee: Number($("#osServiceFee").value || 0),
+      feeBearer: $("#osFeeBearer").value,
+      autoDeleteHours: Number($("#osAutoDelete").value || 0),
+      enableShamCash: $("#osEnableSc").checked,
+      enableCOD: $("#osEnableCod").checked
+    });
+    if (ok) {
+      await runAdminAutoCleanup();
+      toast("تم حفظ إعدادات الطلبات بنجاح ✅");
+    } else {
+      toast("فشل الحفظ! تحقق من قواعد Firestore");
+    }
+  });
+
+  /* ---------- تشغيل لوحة الإدارة ---------- */
   async function boot() {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
@@ -497,6 +720,7 @@
     renderItems();
     renderCats();
     renderReviews();
+    loadOrderSettingsUI();
   }
 
   boot();
