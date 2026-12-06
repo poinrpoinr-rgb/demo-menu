@@ -16,14 +16,13 @@
   </script>
   <title>إتمام الطلب والفاتورة الإلكترونية</title>
   <link rel="icon" href="assets/images/logo.svg">
-  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
-  <script src="[https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js](https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js)"></script>
-  <script src="[https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js](https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js)"></script>
-  <link rel="stylesheet" href="[https://unpkg.com/leaflet@1.9.4/dist/leaflet.css](https://unpkg.com/leaflet@1.9.4/dist/leaflet.css)" />
-  <script src="[https://unpkg.com/leaflet@1.9.4/dist/leaflet.js](https://unpkg.com/leaflet@1.9.4/dist/leaflet.js)"></script>
-  <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)">
-  <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin>
-  <link href="[https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;500;700;800&display=swap](https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;500;700;800&display=swap)" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --cheddar: #f5a21d;
@@ -31,6 +30,8 @@
       --cheddar-deep: #ee7a1a;
       --ink: #151210;
       --cream: #fff7e6;
+      --ok: #22c55e;
+      --bad: #ef4444;
       --font-display: "Lalezar", "Tajawal", sans-serif;
       --font-body: "Tajawal", system-ui, sans-serif;
 
@@ -42,7 +43,6 @@
       --line: rgba(180, 115, 35, 0.2);
       --shadow: 0 12px 28px -14px rgba(95, 52, 12, 0.28);
       --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-      --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
       color-scheme: light;
     }
 
@@ -58,183 +58,424 @@
     }
 
     *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
     body {
       margin: 0;
       font-family: var(--font-body);
-      background-color: var(--bg);
+      background: var(--bg);
       color: var(--text);
       min-height: 100vh;
+      display: flex;
+      flex-direction: column;
       overflow-x: hidden;
       transition: background-color 0.25s ease, color 0.25s ease;
     }
 
-    .font-display { font-family: var(--font-display); font-weight: 400; }
-    .surface-box {
-      background-color: var(--surface);
-      border: 1.5px solid var(--line);
-      box-shadow: var(--shadow);
+    /* الشريط العلوي */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--surface);
+      border-bottom: 1.5px solid var(--line);
+      padding: 0.65rem 1rem;
     }
-    .inner-box {
-      background-color: var(--bg);
-      border: 1px solid var(--line);
+    .topbar__inner {
+      max-width: 680px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
     }
-    .field-input {
-      background-color: var(--bg);
-      color: var(--text);
-      border: 1.5px solid var(--line);
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    .topbar__left, .topbar__right {
+      display: flex; align-items: center; gap: 0.6rem;
     }
-    .field-input:focus {
-      outline: none;
-      border-color: var(--cheddar);
-      box-shadow: 0 0 0 3px rgba(245, 162, 29, 0.18);
+    .pill-link {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      padding: 0.45rem 0.9rem; border-radius: 99px;
+      background: var(--bg); border: 1px solid var(--line);
+      color: var(--text); font-size: 0.82rem; font-weight: 700;
+      text-decoration: none; transition: transform 0.18s var(--ease-spring), border-color 0.2s;
     }
+    .pill-link:hover { border-color: var(--cheddar); transform: translateY(-1px); }
+    .track-link {
+      font-size: 0.82rem; font-weight: 800; color: var(--cheddar-deep);
+      text-decoration: none;
+    }
+    :root[data-theme="dark"] .track-link { color: var(--cheddar-light); }
+    .track-link:hover { text-decoration: underline; }
 
-    /* أزرار التحكم باللغة والوضع مطابقة للمنيو */
     html.vt-theme::view-transition-old(root), html.vt-theme::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
     html.vt-theme::view-transition-old(root) { z-index: 1; }
     html.vt-theme::view-transition-new(root) { z-index: 2; }
 
     .ctl-btn {
       display: inline-grid; place-items: center;
-      width: 40px; height: 40px; border-radius: 50%;
-      background: var(--surface); color: var(--text);
+      width: 38px; height: 38px; padding: 0; border-radius: 50%;
+      background: var(--bg); color: var(--text);
       border: 1.5px solid var(--line);
-      font-weight: 800; font-size: 0.88rem;
-      cursor: pointer;
+      font: 800 0.85rem var(--font-body); cursor: pointer;
       transition: transform 0.2s var(--ease-spring), border-color 0.2s;
     }
-    .ctl-btn:hover { border-color: var(--cheddar); transform: translateY(-1px); }
+    .ctl-btn:hover { border-color: var(--cheddar); }
     .ctl-btn:active { transform: scale(0.92); }
-    .ctl__icon { grid-area: 1 / 1; font-size: 1.1rem; transition: transform 0.45s var(--ease-spring), opacity 0.25s; }
+    .ctl__icon { grid-area: 1 / 1; font-size: 1.05rem; transition: transform 0.45s var(--ease-spring), opacity 0.25s; }
     .ctl__icon--sun { opacity: 0; transform: rotate(-90deg) scale(0.4); }
     :root[data-theme="dark"] .ctl__icon--moon { opacity: 0; transform: rotate(90deg) scale(0.4); }
     :root[data-theme="dark"] .ctl__icon--sun { opacity: 1; transform: none; }
 
-    /* أزرار v2.0 التفاعلية */
-    .btn-v2 {
-      transition: transform 0.18s var(--ease-spring), background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
-    }
-    .btn-v2:hover:not(:disabled) { transform: translateY(-1.5px); }
-    .btn-v2:active:not(:disabled) { transform: scale(0.96); }
-
-    .btn-cheddar {
-      background: linear-gradient(145deg, var(--cheddar-light), var(--cheddar-deep));
-      color: var(--ink);
-      font-weight: 800;
-      box-shadow: 0 8px 22px rgba(238, 122, 26, 0.35);
-      position: relative;
-      overflow: hidden;
-    }
-    .btn-cheddar::after {
-      content: "";
-      position: absolute; top: 0; right: 0; width: 45%; height: 100%;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
-      transform: translateX(130%) skewX(-20deg);
-      pointer-events: none;
-    }
-    .btn-cheddar:hover:not(:disabled)::after {
-      animation: sheenSweep 0.75s var(--ease-smooth);
+    /* الحاوية الرئيسية */
+    .main-wrap {
+      flex: 1; width: 100%; max-width: 680px;
+      margin: 0 auto; padding: 1.25rem 1rem 3.5rem;
     }
 
-    @keyframes sheenSweep {
-      0% { transform: translateX(130%) skewX(-20deg); }
-      100% { transform: translateX(-230%) skewX(-20deg); }
+    .brand-head {
+      display: flex; align-items: center; gap: 0.85rem;
+      margin-bottom: 1.25rem;
+      animation: fadeSlideUp 0.45s var(--ease-spring) both;
     }
-    @keyframes fadeSlideUp {
-      from { opacity: 0; transform: translateY(14px); }
-      to { opacity: 1; transform: translateY(0); }
+    .brand-head__logo {
+      width: 56px; height: 56px; border-radius: 50%; object-fit: contain;
+      padding: 4px; background: var(--surface); border: 2px solid var(--cheddar);
     }
-    @keyframes receiptRollOut {
-      0% { opacity: 0; transform: translateY(-22px) scaleY(0.94); transform-origin: top center; }
-      100% { opacity: 1; transform: translateY(0) scaleY(1); transform-origin: top center; }
-    }
-    @keyframes popIn {
-      0% { opacity: 0; transform: scale(0.9); }
-      70% { transform: scale(1.02); }
-      100% { opacity: 1; transform: scale(1); }
-    }
-    @keyframes shakeError {
-      0%, 100% { transform: translateX(0); }
-      20%, 60% { transform: translateX(-6px); }
-      40%, 80% { transform: translateX(6px); }
-    }
+    .brand-head__sub { display: block; font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+    .brand-head__title { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 1.65rem; line-height: 1.15; }
 
-    .animate-enter { animation: fadeSlideUp 0.45s var(--ease-spring) both; }
-    .animate-enter-delay { animation: fadeSlideUp 0.55s var(--ease-spring) 0.08s both; }
-    .animate-receipt { animation: receiptRollOut 0.55s var(--ease-spring) both; }
-    .animate-pop { animation: popIn 0.35s var(--ease-spring) both; }
-    .animate-shake { animation: shakeError 0.38s var(--ease-smooth); }
+    /* البطاقات */
+    .card-box {
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: 26px;
+      padding: 1.25rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1.25rem;
+      animation: fadeSlideUp 0.5s var(--ease-spring) both;
+    }
+    .card-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 0.6rem; padding-bottom: 0.8rem; margin-bottom: 0.9rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .card-head h2 {
+      margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 1.35rem;
+    }
+    .card-sub-text { margin: 0.2rem 0 0; font-size: 0.82rem; color: var(--muted); }
 
-    /* فتح الخريطة بانسيابية */
+    /* أزرار التبديل (استلام / توصيل) */
+    .seg-group {
+      display: inline-flex; padding: 4px; border-radius: 99px;
+      background: var(--bg); border: 1px solid var(--line);
+    }
+    .seg-btn {
+      border: 0; border-radius: 99px; padding: 0.42rem 0.95rem;
+      font: 700 0.82rem var(--font-body); cursor: pointer;
+      background: transparent; color: var(--muted);
+      transition: background 0.2s, color 0.2s, transform 0.15s;
+    }
+    .seg-btn.is-active {
+      background: var(--cheddar); color: var(--ink);
+    }
+    .seg-btn:active { transform: scale(0.95); }
+
+    /* قائمة الأصناف */
+    .items-list { display: flex; flex-direction: column; }
+    .item-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.65rem 0; border-bottom: 1px solid var(--line);
+      font-size: 0.92rem;
+    }
+    .item-row:last-child { border-bottom: 0; }
+    .item-row__name { font-weight: 700; }
+    .item-row__qty { font-size: 0.8rem; color: var(--muted); margin-inline-start: 0.4rem; }
+    .item-row__price { font-weight: 800; white-space: nowrap; }
+
+    /* الأكورديون للخريطة */
     .accordion-wrap {
-      display: grid;
-      grid-template-rows: 0fr;
-      opacity: 0;
-      transition: grid-template-rows 0.35s var(--ease-spring), opacity 0.28s var(--ease-smooth), margin-top 0.35s var(--ease-spring);
+      display: grid; grid-template-rows: 0fr; opacity: 0;
+      transition: grid-template-rows 0.35s var(--ease-spring), opacity 0.28s ease, margin-top 0.35s var(--ease-spring);
       margin-top: 0;
     }
-    .accordion-wrap.is-open {
-      grid-template-rows: 1fr;
-      opacity: 1;
-      margin-top: 1rem;
-    }
+    .accordion-wrap.is-open { grid-template-rows: 1fr; opacity: 1; margin-top: 0.9rem; }
     .accordion-inner { overflow: hidden; }
-    #deliveryMap { height: 215px; width: 100%; border-radius: 0.9rem; z-index: 1; border: 1px solid var(--line); }
+
+    .inner-panel {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 1rem;
+    }
+    .map-top {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 0.5rem; margin-bottom: 0.65rem;
+    }
+    .map-title { font-size: 0.85rem; font-weight: 800; color: var(--cheddar-deep); }
+    :root[data-theme="dark"] .map-title { color: var(--cheddar-light); }
+    #deliveryMap {
+      height: 200px; width: 100%; border-radius: 14px;
+      border: 1px solid var(--line); background: var(--surface); z-index: 1;
+    }
+    .map-hint { font-size: 0.76rem; color: var(--muted); margin: 0.45rem 0 0.75rem; }
+
+    /* الحقول والأزرار */
+    .sec-divider { border-top: 1px solid var(--line); padding-top: 0.9rem; margin-top: 0.9rem; }
+    .field-label {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 0.82rem; font-weight: 700; color: var(--muted); margin-bottom: 0.4rem;
+    }
+    .inp, .txt {
+      width: 100%; padding: 0.65rem 0.95rem; border-radius: 16px;
+      background: var(--bg); color: var(--text);
+      border: 1.5px solid var(--line);
+      font: 500 0.92rem var(--font-body); outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .inp:focus, .txt:focus {
+      border-color: var(--cheddar);
+      box-shadow: 0 0 0 3px rgba(245, 162, 29, 0.18);
+    }
+    .inp--pill { border-radius: 99px; }
+    .txt { resize: none; }
+
+    .chips-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.55rem; }
+    .chip-btn {
+      padding: 0.28rem 0.75rem; border-radius: 99px;
+      background: var(--bg); border: 1px solid var(--line);
+      color: var(--text); font: 700 0.78rem var(--font-body); cursor: pointer;
+      transition: transform 0.15s, border-color 0.2s, background 0.2s;
+    }
+    .chip-btn:hover { border-color: var(--cheddar); }
+    .chip-btn:active { transform: scale(0.94); }
+
+    .coupon-row { display: flex; gap: 0.5rem; align-items: center; }
+    .coupon-msg { font-size: 0.8rem; font-weight: 700; margin: 0.45rem 0 0; }
+    .text-ok { color: var(--ok); }
+    .text-bad { color: var(--bad); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+      padding: 0.55rem 1.1rem; border-radius: 99px;
+      border: 1.5px solid var(--line); background: var(--surface); color: var(--text);
+      font: 700 0.85rem var(--font-body); cursor: pointer; text-decoration: none;
+      transition: transform 0.16s var(--ease-spring), border-color 0.2s, background 0.2s;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--cheddar); transform: translateY(-1px); }
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn--sm { padding: 0.38rem 0.85rem; font-size: 0.78rem; }
+    .btn--pri {
+      background: linear-gradient(145deg, var(--cheddar-light), var(--cheddar-deep));
+      color: var(--ink); border-color: transparent; font-weight: 800;
+    }
+    .btn--dark { background: var(--ink); color: var(--cheddar-light); border-color: var(--cheddar); }
+    .btn--danger { background: rgba(239, 68, 68, 0.14); color: var(--bad); border-color: rgba(239, 68, 68, 0.3); }
+
+    /* ملخص الحساب */
+    .summary-box {
+      background: var(--bg); border: 1px solid var(--line);
+      border-radius: 20px; padding: 1rem; margin-top: 1rem;
+      display: flex; flex-direction: column; gap: 0.55rem; font-size: 0.9rem;
+    }
+    .sum-row { display: flex; justify-content: space-between; align-items: center; color: var(--muted); }
+    .sum-row strong { color: var(--text); }
+    .fee-tag {
+      font-size: 0.72rem; font-weight: 700; padding: 0.12rem 0.55rem; border-radius: 99px;
+      background: rgba(245, 162, 29, 0.18); color: var(--cheddar-deep); margin-inline-start: 0.35rem;
+    }
+    :root[data-theme="dark"] .fee-tag { color: var(--cheddar-light); }
+    .sum-total {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 0.65rem; margin-top: 0.2rem; border-top: 1.5px solid var(--line);
+      font-weight: 800; font-size: 1rem;
+    }
+    .sum-total__val {
+      font-family: var(--font-display); font-weight: 400; font-size: 1.65rem;
+      color: var(--cheddar-deep); transition: transform 0.2s;
+    }
+    :root[data-theme="dark"] .sum-total__val { color: var(--cheddar-light); }
+
+    /* شبكة الحقول وطرق الدفع */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    @media (max-width: 520px) { .two-col { grid-template-columns: 1fr; } }
+
+    .pay-card {
+      display: flex; align-items: flex-start; gap: 0.65rem;
+      padding: 0.85rem; border-radius: 18px; text-align: start;
+      background: var(--bg); border: 2px solid var(--line); color: var(--text);
+      font-family: var(--font-body); cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, transform 0.16s;
+    }
+    .pay-card.is-selected {
+      border-color: var(--cheddar);
+      background: rgba(245, 162, 29, 0.1);
+    }
+    .pay-card:active { transform: scale(0.97); }
+    .radio-dot {
+      width: 18px; height: 18px; margin-top: 2px; border-radius: 50%;
+      border: 2px solid var(--cheddar); display: grid; place-items: center; flex: none;
+    }
+    .radio-dot::after {
+      content: ""; width: 9px; height: 9px; border-radius: 50%;
+      background: var(--cheddar); transform: scale(0); transition: transform 0.2s var(--ease-spring);
+    }
+    .pay-card.is-selected .radio-dot::after { transform: scale(1); }
+    .pay-card__title { display: block; font-weight: 800; font-size: 0.92rem; }
+    .pay-card__sub { display: block; font-size: 0.76rem; color: var(--muted); }
+
+    /* صندوق شام كاش والباركود */
+    .wallet-box {
+      display: flex; align-items: center; gap: 1rem;
+      background: var(--bg); border: 1.5px solid var(--line);
+      border-radius: 22px; padding: 1rem; margin-top: 0.9rem;
+    }
+    @media (max-width: 520px) { .wallet-box { flex-direction: column; text-align: center; } }
+
+    .qr-frame {
+      flex: none; background: #ffffff; padding: 0.6rem; border-radius: 18px;
+      border: 1.5px solid rgba(245, 162, 29, 0.45);
+      display: flex; flex-direction: column; align-items: center; gap: 0.35rem;
+    }
+    .qr-frame img { width: 132px; height: 132px; object-fit: contain; border-radius: 10px; display: block; }
+    .qr-save-btn {
+      background: none; border: 0; color: #475569; font: 700 0.72rem var(--font-body);
+      cursor: pointer; padding: 0;
+    }
+    .qr-save-btn:hover { color: var(--cheddar-deep); }
+
+    .wallet-info { flex: 1; min-width: 0; width: 100%; }
+    .badge-pill {
+      display: inline-block; padding: 0.15rem 0.65rem; border-radius: 99px;
+      background: rgba(245, 162, 29, 0.18); color: var(--cheddar-deep);
+      font-size: 0.74rem; font-weight: 800;
+    }
+    :root[data-theme="dark"] .badge-pill { color: var(--cheddar-light); }
+    .wallet-holder { margin: 0.35rem 0 0.6rem; font-size: 1.05rem; font-weight: 800; }
+    .wallet-addr-box {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 14px; padding: 0.55rem 0.75rem; margin-bottom: 0.7rem;
+    }
+    .wallet-addr-lbl { display: block; font-size: 0.7rem; color: var(--muted); }
+    .wallet-addr-val {
+      margin: 0.15rem 0 0; font-family: monospace; font-weight: 700;
+      font-size: 0.82rem; word-break: break-all; user-select: all;
+    }
+    .wallet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+
+    /* رفع الإيصال */
+    .upload-zone {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 1.2rem; border-radius: 20px;
+      border: 2px dashed var(--line); background: var(--bg);
+      cursor: pointer; transition: border-color 0.2s, background 0.2s;
+    }
+    .upload-zone:hover { border-color: var(--cheddar); }
+    .upload-preview {
+      margin-top: 0.7rem; background: var(--bg); border: 1px solid var(--line);
+      border-radius: 16px; padding: 0.75rem;
+    }
+    .upload-preview__top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+    .upload-preview img { max-height: 170px; max-width: 100%; border-radius: 10px; margin: 0.6rem auto 0; display: block; }
+
+    .terms-box {
+      display: flex; align-items: flex-start; gap: 0.6rem;
+      padding: 0.85rem; border-radius: 18px;
+      background: var(--bg); border: 1px solid var(--line);
+      font-size: 0.8rem; color: var(--muted); line-height: 1.5; cursor: pointer;
+    }
+    .terms-box input { margin-top: 3px; accent-color: var(--cheddar); }
+
+    /* زر الإرسال الكبير */
+    .submit-btn {
+      width: 100%; height: 52px; border: 0; border-radius: 99px;
+      background: linear-gradient(145deg, var(--cheddar-light), var(--cheddar-deep));
+      color: var(--ink); font: 800 1.05rem var(--font-body);
+      box-shadow: 0 10px 24px rgba(238, 122, 26, 0.35);
+      display: flex; align-items: center; justify-content: center; gap: 0.55rem;
+      cursor: pointer; position: relative; overflow: hidden;
+      transition: transform 0.18s var(--ease-spring), box-shadow 0.2s;
+    }
+    .submit-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(238, 122, 26, 0.45); }
+    .submit-btn:active:not(:disabled) { transform: scale(0.97); }
+    .submit-btn:disabled { opacity: 0.75; cursor: not-allowed; }
+    .spinner {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 2.5px solid rgba(21,18,16,0.25); border-top-color: var(--ink);
+      animation: spin 0.7s linear infinite;
+    }
 
     /* الفاتورة الحرارية POS */
+    .pos-wrap { max-width: 380px; margin: 0 auto; }
     .pos-receipt {
-      position: relative;
-      background: #ffffff;
-      color: #151210;
+      position: relative; background: #ffffff; color: #151210;
+      padding: 1.75rem 1.4rem; border-inline: 1px solid #e2e8f0;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.16);
+      animation: receiptRollOut 0.55s var(--ease-spring) both;
     }
-    .pos-receipt::before,
-    .pos-receipt::after {
-      content: "";
-      position: absolute; left: 0; right: 0; height: 8px;
-      background-size: 16px 8px;
+    .pos-receipt::before, .pos-receipt::after {
+      content: ""; position: absolute; left: 0; right: 0; height: 8px; background-size: 16px 8px;
     }
-    .pos-receipt::before {
-      top: -8px;
-      background-image: radial-gradient(circle at 8px 0, transparent 6px, #ffffff 6.5px);
+    .pos-receipt::before { top: -8px; background-image: radial-gradient(circle at 8px 0, transparent 6px, #ffffff 6.5px); }
+    .pos-receipt::after { bottom: -8px; background-image: radial-gradient(circle at 8px 8px, transparent 6px, #ffffff 6.5px); }
+
+    .pos-brand { text-align: center; padding-bottom: 0.6rem; }
+    .pos-brand img {
+      width: 74px; height: 74px; border-radius: 50%; object-fit: contain;
+      padding: 4px; border: 2px solid var(--cheddar); background: #fff;
     }
-    .pos-receipt::after {
-      bottom: -8px;
-      background-image: radial-gradient(circle at 8px 8px, transparent 6px, #ffffff 6.5px);
+    .pos-brand h2 { margin: 0.4rem 0 0.1rem; font-family: var(--font-display); font-weight: 400; font-size: 1.55rem; color: #151210; }
+    .pos-brand p { margin: 0; font-size: 0.75rem; color: #64748b; font-family: monospace; }
+
+    .pos-dash { border-top: 2px dashed #cbd5e1; margin: 0.85rem 0; }
+    .pos-line { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.8rem; margin-bottom: 0.4rem; }
+    .pos-line span:first-child { color: #64748b; }
+    .pos-line strong { color: #0f172a; }
+    .pos-block { font-size: 0.8rem; margin-top: 0.45rem; }
+    .pos-block span { color: #64748b; display: block; }
+    .pos-block p { margin: 0.15rem 0 0; font-weight: 700; color: #0f172a; }
+
+    .pos-tbl-head {
+      display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 800;
+      padding-bottom: 0.35rem; margin-bottom: 0.5rem; border-bottom: 1px dashed #cbd5e1;
     }
+    .pos-item { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.82rem; margin-bottom: 0.45rem; }
+    .pos-grand {
+      display: flex; justify-content: space-between; align-items: center;
+      border-top: 2px dashed #cbd5e1; padding-top: 0.65rem; margin-top: 0.5rem;
+      font-weight: 800; font-size: 1rem;
+    }
+    .pos-grand__val { font-family: var(--font-display); font-weight: 400; font-size: 1.45rem; }
+    .pos-qr { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.4rem; }
+    .pos-qr__box { padding: 0.45rem; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
+    .pos-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 1.1rem; }
+    .pos-links { display: flex; justify-content: space-between; font-size: 0.8rem; margin-top: 0.75rem; padding: 0 0.25rem; }
+
+    .reject-alert {
+      background: rgba(239, 68, 68, 0.14); border: 1.5px solid rgba(239, 68, 68, 0.4);
+      border-radius: 20px; padding: 1rem; margin-bottom: 1rem; font-size: 0.84rem;
+    }
+
+    @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes receiptRollOut { 0% { opacity: 0; transform: translateY(-20px) scaleY(0.95); } 100% { opacity: 1; transform: none; } }
+    @keyframes shakeError { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .animate-shake { animation: shakeError 0.38s ease; }
 
     @media print {
       .no-print { display: none !important; }
       body { background: #ffffff !important; color: #151210 !important; }
       * { animation: none !important; transition: none !important; }
-      .pos-receipt {
-        opacity: 1 !important; transform: none !important;
-        box-shadow: none !important; border: 1px solid #cbd5e1 !important;
-        max-width: 80mm !important; margin: 0 auto !important;
-      }
+      .pos-receipt { box-shadow: none !important; border: 1px solid #cbd5e1 !important; max-width: 80mm !important; }
       .pos-receipt::before, .pos-receipt::after { display: none !important; }
     }
   </style>
 </head>
-<body class="antialiased flex flex-col">
+<body>
 
-  <!-- الشريط العلوي (تبديل اللغة + الوضع الليلي/الصباحي + روابط سريعة) -->
-  <header class="no-print sticky top-0 z-40 border-b" style="background: var(--surface); border-color: var(--line);">
-    <div class="max-w-2xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <a id="backToMenuTop" href="index.html" class="btn-v2 inline-flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-full" style="background: var(--bg); border: 1px solid var(--line); color: var(--text);">
-          <span id="lblBackMenu">← المنيو</span>
-        </a>
-        <a href="track.html" id="lblTrackLink" class="text-xs font-bold hover:underline" style="color: var(--cheddar-deep);">
-          تتبع طلبي ↗
-        </a>
+  <!-- الشريط العلوي -->
+  <header class="topbar no-print">
+    <div class="topbar__inner">
+      <div class="topbar__left">
+        <a id="backToMenuTop" href="index.html" class="pill-link"><span id="lblBackMenu">← المنيو</span></a>
+        <a href="track.html" id="lblTrackLink" class="track-link">تتبع طلبي ↗</a>
       </div>
-
-      <div class="flex items-center gap-2">
-        <button type="button" id="langBtn" class="ctl-btn" aria-label="Switch Language">
-          <span id="langLabel">EN</span>
-        </button>
-        <button type="button" id="themeBtn" class="ctl-btn" aria-label="Toggle Theme">
+      <div class="topbar__right">
+        <button type="button" id="langBtn" class="ctl-btn"><span id="langLabel">EN</span></button>
+        <button type="button" id="themeBtn" class="ctl-btn">
           <span class="ctl__icon ctl__icon--moon">🌙</span>
           <span class="ctl__icon ctl__icon--sun">☀️</span>
         </button>
@@ -242,242 +483,203 @@
     </div>
   </header>
 
-  <main class="flex-1 max-w-2xl w-full mx-auto px-4 py-6">
+  <main class="main-wrap">
 
     <!-- ترويسة المطعم -->
-    <div id="checkoutHeader" class="no-print flex items-center gap-3.5 mb-5 animate-enter">
-      <img id="headerLogoImg" src="assets/images/logo.svg" alt="Logo" class="w-14 h-14 rounded-full object-contain p-1 shadow-sm" style="background: var(--surface); border: 2px solid var(--cheddar);" />
+    <div id="checkoutHeader" class="brand-head no-print">
+      <img id="headerLogoImg" src="assets/images/logo.svg" alt="Logo" class="brand-head__logo" />
       <div>
-        <span id="lblOrderingFrom" class="text-xs font-bold" style="color: var(--muted);">الطلب من</span>
-        <h1 id="storeNameDisplay" class="font-display text-2xl leading-tight" style="color: var(--text);">YOUR BRAND</h1>
+        <span id="lblOrderingFrom" class="brand-head__sub">الطلب من</span>
+        <h1 id="storeNameDisplay" class="brand-head__title">YOUR BRAND</h1>
       </div>
     </div>
 
     <!-- ========================================================= -->
-    <!-- نموذج إتمام الطلب -->
+    <!-- المرحلة 1 و 2: تفاصيل الطلب والدفع -->
     <!-- ========================================================= -->
-    <section id="checkoutSection" class="space-y-5">
+    <section id="checkoutSection">
 
-      <!-- 1. تفاصيل الطلب + نوع الاستلام + الخريطة + الكوبون + الحساب -->
-      <div class="surface-box rounded-3xl p-5 space-y-4 animate-enter">
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b" style="border-color: var(--line);">
-          <h2 id="lblSec1Title" class="font-display text-xl" style="color: var(--text);">1. تفاصيل الطلب والتكلفة</h2>
-
-          <!-- تبديل استلام / توصيل -->
-          <div class="flex p-1 rounded-full text-xs font-bold" style="background: var(--bg); border: 1px solid var(--line);">
-            <button type="button" id="btnTypePickup" class="btn-v2 px-3.5 py-1.5 rounded-full transition">استلام</button>
-            <button type="button" id="btnTypeDelivery" class="btn-v2 px-3.5 py-1.5 rounded-full transition">توصيل</button>
+      <!-- البطاقة 1: الأصناف والتوصيل والملاحظات والكوبون والحساب -->
+      <div class="card-box">
+        <div class="card-head">
+          <h2 id="lblSec1Title">1. تفاصيل الطلب والتكلفة</h2>
+          <div class="seg-group">
+            <button type="button" id="btnTypePickup" class="seg-btn is-active">استلام من المطعم</button>
+            <button type="button" id="btnTypeDelivery" class="seg-btn">توصيل للعنوان</button>
           </div>
         </div>
 
-        <!-- قائمة الأصناف -->
-        <div id="itemsList" class="divide-y text-sm" style="border-color: var(--line);"></div>
+        <div id="itemsList" class="items-list"></div>
 
         <!-- خريطة وعنوان التوصيل -->
         <div id="deliveryAccordion" class="accordion-wrap">
           <div class="accordion-inner">
-            <div id="deliveryAddressBox" class="inner-box rounded-2xl p-4 space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span id="lblMapTitle" class="text-xs font-extrabold" style="color: var(--cheddar-deep);">📍 موقع وعنوان التوصيل</span>
-                <button type="button" id="detectGpsBtn" class="btn-v2 text-xs font-bold px-3 py-1.5 rounded-full" style="background: var(--cheddar); color: var(--ink);">
-                  تحديد موقعي (GPS)
-                </button>
+            <div id="deliveryAddressBox" class="inner-panel">
+              <div class="map-top">
+                <span id="lblMapTitle" class="map-title">📍 موقع وعنوان التوصيل</span>
+                <button type="button" id="detectGpsBtn" class="btn btn--pri btn--sm">تحديد موقعي (GPS)</button>
               </div>
               <div id="deliveryMap"></div>
-              <p id="mapCoordsStatus" class="text-[11px]" style="color: var(--muted);"></p>
+              <p id="mapCoordsStatus" class="map-hint">اضغط على الخريطة أو اسحب الدبوس لتحديد موقعك بدقة.</p>
               <div>
-                <label id="lblAddrInput" class="block text-xs font-bold mb-1" style="color: var(--muted);">وصف عنوان المنزل بالتفصيل *</label>
-                <input type="text" id="deliveryAddressText" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" />
+                <label id="lblAddrInput" class="field-label">وصف عنوان المنزل بالتفصيل *</label>
+                <input type="text" id="deliveryAddressText" class="inp" placeholder="مثال: حي الصليبة، الشارع الرئيسي، بناء رقم 12..." />
               </div>
             </div>
           </div>
         </div>
 
         <!-- ملاحظات المطبخ -->
-        <div class="pt-3 border-t space-y-2" style="border-color: var(--line);">
-          <label for="kitchenNotesInput" class="flex items-center justify-between text-xs font-bold" style="color: var(--muted);">
+        <div class="sec-divider">
+          <label for="kitchenNotesInput" class="field-label">
             <span id="lblNotesTitle">ملاحظات أو إضافات للمطبخ (اختياري)</span>
-            <span id="lblNotesHint" class="text-[11px] font-normal">تصل للشيف مباشرة</span>
+            <span id="lblNotesHint" style="font-weight:500;font-size:0.75rem">تصل للشيف مباشرة</span>
           </label>
-          <textarea id="kitchenNotesInput" rows="2" class="field-input w-full rounded-2xl px-3.5 py-2 text-sm resize-none"></textarea>
-          <div id="noteChipsContainer" class="flex flex-wrap gap-1.5"></div>
+          <textarea id="kitchenNotesInput" rows="2" class="txt" placeholder="اكتب طلبك الخاص هنا... مثل: زيادة ثوم، بدون مخلل..."></textarea>
+          <div id="noteChipsContainer" class="chips-row"></div>
         </div>
 
         <!-- كوبون الخصم -->
-        <div id="couponContainer" class="pt-3 border-t space-y-2" style="border-color: var(--line);">
-          <label id="lblCouponTitle" class="block text-xs font-bold" style="color: var(--muted);">هل لديك كوبون خصم؟</label>
-          <div class="flex gap-2">
-            <input type="text" id="couponCodeInput" dir="ltr" class="field-input flex-1 uppercase font-mono rounded-full px-4 py-2 text-sm" />
-            <button type="button" id="applyCouponBtn" class="btn-v2 font-bold px-5 py-2 rounded-full text-xs" style="background: var(--cheddar); color: var(--ink);">
-              تطبيق
-            </button>
-            <button type="button" id="removeCouponBtn" class="btn-v2 hidden font-bold px-3.5 py-2 rounded-full text-xs bg-rose-500/15 text-rose-500 border border-rose-500/30">
-              ✕
-            </button>
+        <div id="couponContainer" class="sec-divider">
+          <label id="lblCouponTitle" class="field-label">هل لديك كوبون خصم؟</label>
+          <div class="coupon-row">
+            <input type="text" id="couponCodeInput" dir="ltr" class="inp inp--pill" style="text-transform:uppercase;font-family:monospace" placeholder="أدخل كود الخصم" />
+            <button type="button" id="applyCouponBtn" class="btn btn--pri">تطبيق</button>
+            <button type="button" id="removeCouponBtn" class="btn btn--danger btn--sm" hidden>✕</button>
           </div>
-          <p id="couponStatusMsg" class="text-xs hidden"></p>
+          <p id="couponStatusMsg" class="coupon-msg" hidden></p>
         </div>
 
-        <!-- ملخص الحساب الشفاف -->
-        <div class="inner-box rounded-2xl p-4 space-y-2 text-sm">
-          <div class="flex justify-between" style="color: var(--muted);">
+        <!-- ملخص الحساب -->
+        <div class="summary-box">
+          <div class="sum-row">
             <span id="lblSubtotal">المجموع الفرعي</span>
-            <span id="subtotalText" class="font-bold" style="color: var(--text);">0</span>
+            <strong id="subtotalText">0</strong>
           </div>
-          <div id="deliveryRow" class="flex justify-between hidden" style="color: var(--muted);">
+          <div id="deliveryRow" class="sum-row" hidden>
             <span id="lblDeliveryFee">رسوم التوصيل</span>
-            <span id="deliveryFeeText" class="font-bold" style="color: var(--text);">0</span>
+            <strong id="deliveryFeeText">0</strong>
           </div>
-          <div class="flex justify-between items-center" style="color: var(--muted);">
-            <div class="flex items-center gap-1.5">
+          <div class="sum-row">
+            <div>
               <span id="lblServiceFee">رسوم الخدمة</span>
-              <span id="feeBearerTag" class="text-[11px] font-bold px-2 py-0.5 rounded-full" style="background: rgba(245, 162, 29, 0.16); color: var(--cheddar-deep);"></span>
+              <span id="feeBearerTag" class="fee-tag">مضافة بشفافية</span>
             </div>
-            <span id="serviceFeeText" class="font-bold" style="color: var(--text);">0</span>
+            <strong id="serviceFeeText">0</strong>
           </div>
-          <div id="discountRow" class="flex justify-between text-emerald-500 font-bold hidden">
+          <div id="discountRow" class="sum-row text-ok" hidden>
             <span id="discountLabelText"></span>
-            <span id="discountAmountText"></span>
+            <strong id="discountAmountText" style="color:var(--ok)"></strong>
           </div>
-          <div class="border-t pt-2.5 mt-2 flex justify-between items-center text-base font-extrabold" style="border-color: var(--line);">
+          <div class="sum-total">
             <span id="lblTotalDue">المبلغ الإجمالي النهائي</span>
-            <span id="totalDueText" class="font-display text-2xl transition-transform" style="color: var(--cheddar-deep);">0</span>
+            <span id="totalDueText" class="sum-total__val">0</span>
           </div>
         </div>
       </div>
 
-      <!-- 2. بيانات التواصل وطريقة الدفع -->
-      <form id="paymentForm" class="surface-box rounded-3xl p-5 space-y-5 animate-enter-delay">
-        <div class="pb-3 border-b" style="border-color: var(--line);">
-          <h2 id="lblSec2Title" class="font-display text-xl">2. بيانات التواصل وطريقة الدفع</h2>
-          <p id="lblSec2Sub" class="text-xs mt-0.5" style="color: var(--muted);">أدخل بياناتك واختر وسيلة الدفع المناسبة لك.</p>
+      <!-- البطاقة 2: بيانات التواصل وطريقة الدفع -->
+      <form id="paymentForm" class="card-box">
+        <div class="card-head" style="flex-direction:column;align-items:flex-start">
+          <h2 id="lblSec2Title">2. بيانات التواصل وطريقة الدفع</h2>
+          <p id="lblSec2Sub" class="card-sub-text">أدخل بياناتك واختر وسيلة الدفع المناسبة لك.</p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="two-col" style="margin-bottom:1rem">
           <div>
-            <label id="lblCustName" class="block text-xs font-bold mb-1" style="color: var(--muted);">الاسم *</label>
-            <input type="text" id="customerNameInput" required class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" />
+            <label id="lblCustName" class="field-label">الاسم *</label>
+            <input type="text" id="customerNameInput" required class="inp" placeholder="الاسم الكامل" />
           </div>
           <div>
-            <label id="lblCustPhone" class="block text-xs font-bold mb-1" style="color: var(--muted);">رقم الجوال للتواصل *</label>
-            <input type="tel" id="customerPhoneInput" required dir="ltr" placeholder="09xxxxxxxx" class="field-input w-full rounded-2xl px-3.5 py-2.5 text-sm" />
+            <label id="lblCustPhone" class="field-label">رقم الجوال للتواصل *</label>
+            <input type="tel" id="customerPhoneInput" required dir="ltr" class="inp" placeholder="09xxxxxxxx" />
           </div>
         </div>
 
-        <!-- اختيار طريقة الدفع -->
-        <div class="space-y-2">
-          <label id="lblPayMethod" class="block text-xs font-bold" style="color: var(--muted);">اختر طريقة الدفع:</label>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            
-            <button type="button" id="selectShamCashCard" class="btn-v2 text-start rounded-2xl p-3.5 flex items-start gap-3 border-2 transition">
-              <span class="w-5 h-5 mt-0.5 rounded-full border-2 flex items-center justify-center shrink-0" style="border-color: var(--cheddar);">
-                <span id="dotShamCash" class="w-2.5 h-2.5 rounded-full transition-transform duration-200 scale-100" style="background: var(--cheddar);"></span>
-              </span>
-              <div>
-                <span id="lblPayScTitle" class="font-extrabold text-sm block">الدفع عبر شام كاش</span>
-                <span id="lblPayScSub" class="text-[11px]" style="color: var(--muted);">تحويل إلكتروني وإرفاق الإيصال</span>
-              </div>
-            </button>
+        <label id="lblPayMethod" class="field-label">اختر طريقة الدفع:</label>
+        <div class="two-col">
+          <button type="button" id="selectShamCashCard" class="pay-card is-selected">
+            <span class="radio-dot"></span>
+            <div>
+              <span id="lblPayScTitle" class="pay-card__title">الدفع عبر شام كاش</span>
+              <span id="lblPayScSub" class="pay-card__sub">تحويل إلكتروني وإرفاق الإيصال</span>
+            </div>
+          </button>
 
-            <button type="button" id="selectCodCard" class="btn-v2 text-start rounded-2xl p-3.5 flex items-start gap-3 border-2 transition">
-              <span class="w-5 h-5 mt-0.5 rounded-full border-2 flex items-center justify-center shrink-0" style="border-color: var(--cheddar);">
-                <span id="dotCod" class="w-2.5 h-2.5 rounded-full transition-transform duration-200 scale-0" style="background: var(--cheddar);"></span>
-              </span>
-              <div>
-                <span id="lblPayCodTitle" class="font-extrabold text-sm block">الدفع عند الاستلام</span>
-                <span id="lblPayCodSub" class="text-[11px]" style="color: var(--muted);">نقداً عند استلام الطلب</span>
-              </div>
-            </button>
-
-          </div>
+          <button type="button" id="selectCodCard" class="pay-card">
+            <span class="radio-dot"></span>
+            <div>
+              <span id="lblPayCodTitle" class="pay-card__title">الدفع عند الاستلام</span>
+              <span id="lblPayCodSub" class="pay-card__sub">نقداً عند استلام الطلب</span>
+            </div>
+          </button>
         </div>
 
-        <!-- قسم شام كاش -->
-        <div id="shamCashSection" class="space-y-4 animate-pop">
-          <div class="inner-box rounded-2xl p-4">
-            <div class="flex flex-col sm:flex-row items-center gap-4">
-              
-              <div class="bg-white p-2.5 rounded-2xl border border-amber-500/30 shadow-xs shrink-0 flex flex-col items-center">
-                <img id="walletQrImg" alt="ShamCash QR" class="w-36 h-36 object-contain rounded-xl" />
-                <div id="walletQrFallback" class="hidden p-1"></div>
-                <button type="button" id="downloadQrBtn" class="btn-v2 mt-1.5 text-[11px] font-bold text-slate-600 hover:text-amber-600">
-                  <span id="lblSaveQr">حفظ صورة QR ↓</span>
-                </button>
+        <!-- تفاصيل شام كاش -->
+        <div id="shamCashSection">
+          <div class="wallet-box">
+            <div class="qr-frame">
+              <img id="walletQrImg" alt="ShamCash QR" />
+              <div id="walletQrFallback" hidden></div>
+              <button type="button" id="downloadQrBtn" class="qr-save-btn"><span id="lblSaveQr">حفظ صورة QR ↓</span></button>
+            </div>
+
+            <div class="wallet-info">
+              <span id="lblRecipientBadge" class="badge-pill">حساب المستلم المعتمد</span>
+              <p id="walletHolderDisplay" class="wallet-holder">منار فراس سالم</p>
+              <div class="wallet-addr-box">
+                <span id="lblWalletAddr" class="wallet-addr-lbl">عنوان المحفظة:</span>
+                <p id="walletAddressDisplay" dir="ltr" class="wallet-addr-val">362092ca98aed55ba1512ddcf21b7ae5</p>
               </div>
-
-              <div class="flex-1 w-full text-center sm:text-start space-y-2.5">
-                <div>
-                  <span id="lblRecipientBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full" style="background: rgba(245, 162, 29, 0.18); color: var(--cheddar-deep);">حساب المستلم</span>
-                  <p id="walletHolderDisplay" class="font-extrabold text-base mt-1"></p>
-                </div>
-
-                <div class="rounded-xl p-2.5" style="background: var(--surface); border: 1px solid var(--line);">
-                  <span id="lblWalletAddr" class="text-[10px] block mb-0.5" style="color: var(--muted);">عنوان المحفظة:</span>
-                  <p id="walletAddressDisplay" dir="ltr" class="font-mono font-bold text-xs sm:text-sm break-all select-all"></p>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2 pt-1">
-                  <button type="button" id="copyWalletBtn" class="btn-v2 font-bold text-xs py-2.5 px-3 rounded-full flex items-center justify-center gap-1.5" style="background: var(--surface); border: 1.5px solid var(--line); color: var(--text);">
-                    <span id="copyWalletLabel">نسخ العنوان</span>
-                  </button>
-
-                  <button type="button" id="openShamCashBtn" class="btn-v2 font-bold text-xs py-2.5 px-3 rounded-full flex items-center justify-center gap-1.5" style="background: var(--ink); color: var(--cheddar-light);">
-                    <span id="lblOpenSc">فتح شام كاش ↗</span>
-                  </button>
-                </div>
-                <p id="shamCashHint" class="hidden text-[11px] font-bold animate-pop" style="color: var(--cheddar-deep);"></p>
+              <div class="wallet-actions">
+                <button type="button" id="copyWalletBtn" class="btn btn--sm"><span id="copyWalletLabel">نسخ العنوان</span></button>
+                <button type="button" id="openShamCashBtn" class="btn btn--dark btn--sm"><span id="lblOpenSc">فتح شام كاش ↗</span></button>
               </div>
+              <p id="shamCashHint" class="coupon-msg" style="color:var(--cheddar-deep)" hidden></p>
             </div>
           </div>
 
           <!-- رفع الإيصال -->
-          <div id="receiptUploadWrapper">
-            <label id="lblUploadTitle" class="block text-xs font-bold mb-1.5" style="color: var(--muted);">
-              إيصال التحويل من شام كاش (صورة أو ملف PDF) *
-            </label>
-            <label for="receiptFileInput" id="receiptDropLabel" class="btn-v2 flex flex-col items-center justify-center border-2 border-dashed rounded-2xl p-5 cursor-pointer text-center" style="border-color: var(--line); background: var(--bg);">
-              <span class="text-2xl mb-1">📄</span>
-              <span id="lblUploadMain" class="text-sm font-bold">اضغط لاختيار إيصال شام كاش</span>
-              <span id="lblUploadSub" class="text-xs mt-0.5" style="color: var(--muted);">يدعم ملفات PDF الصادرة من شام كاش أو لقطات الشاشة</span>
-              <input type="file" id="receiptFileInput" accept="image/*,application/pdf" class="hidden" />
+          <div id="receiptUploadWrapper" style="margin-top:1rem">
+            <label id="lblUploadTitle" class="field-label">إيصال التحويل من شام كاش (صورة أو ملف PDF) *</label>
+            <label for="receiptFileInput" class="upload-zone">
+              <span style="font-size:1.7rem;margin-bottom:0.2rem">📄</span>
+              <strong id="lblUploadMain" style="font-size:0.92rem">اضغط لاختيار إيصال شام كاش</strong>
+              <span id="lblUploadSub" style="font-size:0.78rem;color:var(--muted);margin-top:0.2rem">يدعم ملفات PDF الصادرة من شام كاش أو لقطات الشاشة</span>
+              <input type="file" id="receiptFileInput" accept="image/*,application/pdf" hidden />
             </label>
 
-            <div id="receiptPreviewBox" class="hidden mt-3 inner-box rounded-2xl p-3.5 space-y-2 animate-pop">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2 overflow-hidden">
-                  <span id="receiptTypeBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full shrink-0" style="background: var(--cheddar); color: var(--ink);">PDF</span>
-                  <span id="receiptFileName" class="text-xs font-bold truncate"></span>
+            <div id="receiptPreviewBox" class="upload-preview" hidden>
+              <div class="upload-preview__top">
+                <div style="display:flex;align-items:center;gap:0.45rem;min-width:0">
+                  <span id="receiptTypeBadge" class="badge-pill">PDF</span>
+                  <span id="receiptFileName" style="font-size:0.8rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
                 </div>
-                <button type="button" id="removeReceiptBtn" class="btn-v2 text-xs text-rose-500 font-bold shrink-0">✕</button>
+                <button type="button" id="removeReceiptBtn" class="btn btn--danger btn--sm">✕</button>
               </div>
-              <img id="receiptImagePreview" class="hidden max-h-48 rounded-xl mx-auto object-contain" />
-              <div id="extractedPdfInfo" class="hidden text-xs rounded-xl p-2.5 space-y-1" style="background: var(--surface); border: 1px solid var(--line);"></div>
+              <img id="receiptImagePreview" alt="" hidden />
+              <div id="extractedPdfInfo" style="font-size:0.8rem;margin-top:0.45rem" hidden></div>
             </div>
           </div>
         </div>
 
-        <!-- قسم الدفع عند الاستلام -->
-        <div id="codSection" class="hidden inner-box rounded-2xl p-4 text-xs space-y-1 animate-pop">
-          <p id="lblCodBoxTitle" class="font-extrabold text-sm">💵 الدفع نقداً عند الاستلام</p>
-          <p id="lblCodBoxSub" style="color: var(--muted);">سيتم إرسال طلبك للمطبخ للمراجعة والموافقة، وستدفع المبلغ الإجمالي نقداً عند الاستلام.</p>
+        <!-- تفاصيل الدفع عند الاستلام -->
+        <div id="codSection" class="inner-panel" style="margin-top:0.9rem" hidden>
+          <strong id="lblCodBoxTitle" style="display:block;font-size:0.92rem;margin-bottom:0.25rem">💵 الدفع نقداً عند الاستلام</strong>
+          <span id="lblCodBoxSub" style="font-size:0.8rem;color:var(--muted)">سيتم إرسال طلبك للمطبخ للمراجعة والموافقة، وستدفع المبلغ الإجمالي نقداً عند الاستلام.</span>
         </div>
 
         <!-- إقرار حدود المسؤولية -->
-        <div class="inner-box rounded-2xl p-3.5 text-xs" style="color: var(--muted);">
-          <label class="flex items-start gap-2.5 cursor-pointer">
-            <input type="checkbox" id="termsCheckbox" required class="mt-1 accent-amber-500" />
-            <span id="lblTermsText"></span>
-          </label>
-        </div>
+        <label class="terms-box" style="margin:1rem 0">
+          <input type="checkbox" id="termsCheckbox" required />
+          <span id="lblTermsText">أُقرّ بصحة البيانات المدخلة، وأتفهم أن الطلب سيبقى في حالة <strong>«بانتظار التحقق»</strong> حتى يوافق عليه المطعم.</span>
+        </label>
 
         <!-- زر الإرسال -->
-        <button type="submit" id="submitOrderBtn" class="btn-v2 btn-cheddar w-full text-base py-3.5 px-6 rounded-full flex items-center justify-center gap-2.5">
-          <svg id="submitSpinner" class="hidden w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-          </svg>
+        <button type="submit" id="submitOrderBtn" class="submit-btn">
+          <span id="submitSpinner" class="spinner" hidden></span>
           <span id="submitBtnText">إرسال</span>
-          <svg id="submitSendIcon" class="w-5 h-5 rtl:-scale-x-100" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+          <svg id="submitSendIcon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" style="transform:scaleX(-1)">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
           </svg>
         </button>
@@ -487,137 +689,90 @@
     <!-- ========================================================= -->
     <!-- المرحلة 3: فاتورة كاشير POS الحرارية + باركود البيجر -->
     <!-- ========================================================= -->
-    <section id="invoiceSection" class="hidden space-y-6 py-2">
+    <section id="invoiceSection" class="pos-wrap" hidden>
 
-      <!-- تنبيه مختصر عند رفض الطلب -->
-      <div id="rejectedAlertBox" class="no-print hidden max-w-sm mx-auto bg-rose-500/15 border border-rose-500/40 rounded-2xl p-4 text-xs space-y-2 animate-pop">
-        <p id="lblRejectedTitle" class="font-extrabold text-sm text-rose-500">تم رفض هذا الطلب من قبل المطعم</p>
-        <p id="rejectedReasonText"></p>
-        <a id="rejectedWhatsappBtn" target="_blank" class="btn-v2 inline-block bg-emerald-600 text-white font-bold px-4 py-2 rounded-full">
+      <div id="rejectedAlertBox" class="reject-alert no-print" hidden>
+        <strong id="lblRejectedTitle" style="display:block;color:var(--bad);margin-bottom:0.25rem">تم رفض هذا الطلب من قبل المطعم</strong>
+        <p id="rejectedReasonText" style="margin:0 0 0.6rem"></p>
+        <a id="rejectedWhatsappBtn" target="_blank" class="btn btn--pri btn--sm">
           <span id="lblRejectedWa">اضغط هنا للتواصل عبر واتساب ↗</span>
         </a>
       </div>
 
-      <!-- جسم الفاتورة الحرارية -->
-      <div class="pos-receipt animate-receipt max-w-sm mx-auto shadow-xl border-x border-slate-200 px-6 py-7 space-y-4">
-        
-        <!-- شعار المطعم في المنتصف بالأعلى -->
-        <div class="flex flex-col items-center text-center space-y-1.5 pb-2">
-          <img id="invLogoImg" src="assets/images/logo.svg" alt="Logo" class="w-20 h-20 object-contain rounded-full border-2 border-amber-400 p-1 bg-white" />
-          <h2 id="invStoreName" class="font-display text-2xl text-slate-900">YOUR BRAND</h2>
-          <p id="invStorePhone" dir="ltr" class="text-[11px] font-mono text-slate-500"></p>
+      <div class="pos-receipt">
+        <div class="pos-brand">
+          <img id="invLogoImg" src="assets/images/logo.svg" alt="Logo" />
+          <h2 id="invStoreName">YOUR BRAND</h2>
+          <p id="invStorePhone" dir="ltr"></p>
         </div>
 
-        <div class="border-t-2 border-dashed border-slate-300"></div>
+        <div class="pos-dash"></div>
 
-        <!-- بيانات الفاتورة والزبون -->
-        <div class="space-y-1.5 text-xs">
-          <div class="flex justify-between">
-            <span id="invLblOrderNum" class="text-slate-500">رقم الطلب:</span>
-            <span id="invOrderNumber" dir="ltr" class="font-mono font-extrabold text-slate-900">SHM-0000</span>
-          </div>
-          <div class="flex justify-between">
-            <span id="invLblDate" class="text-slate-500">التاريخ:</span>
-            <span id="invDateText" dir="ltr" class="font-mono text-slate-700"></span>
-          </div>
-          <div class="flex justify-between">
-            <span id="invLblCustomer" class="text-slate-500">بيانات الزبون:</span>
-            <span id="invCustomerLine" class="font-bold text-slate-800"></span>
-          </div>
-          <div class="flex justify-between">
-            <span id="invLblPayMethod" class="text-slate-500">طريقة الدفع:</span>
-            <span id="invPaymentLine" class="font-bold text-slate-800"></span>
-          </div>
-          <div id="invAddressRow" class="hidden pt-1">
-            <span id="invLblAddress" class="text-slate-500 block">عنوان التوصيل:</span>
-            <span id="invDeliveryAddress" class="font-semibold text-slate-800 block mt-0.5 leading-relaxed"></span>
-          </div>
-          <div id="invNotesRow" class="hidden pt-1">
-            <span id="invLblNotes" class="text-slate-500 block">ملاحظات المطبخ:</span>
-            <span id="invNotesText" class="font-semibold text-slate-800 block mt-0.5"></span>
-          </div>
+        <div class="pos-line"><span id="invLblOrderNum">رقم الطلب:</span><strong id="invOrderNumber" dir="ltr">SHM-0000</strong></div>
+        <div class="pos-line"><span id="invLblDate">التاريخ:</span><strong id="invDateText" dir="ltr"></strong></div>
+        <div class="pos-line"><span id="invLblCustomer">بيانات الزبون:</span><strong id="invCustomerLine"></strong></div>
+        <div class="pos-line"><span id="invLblPayMethod">طريقة الدفع:</span><strong id="invPaymentLine"></strong></div>
+
+        <div id="invAddressRow" class="pos-block" hidden>
+          <span id="invLblAddress">عنوان التوصيل:</span>
+          <p id="invDeliveryAddress"></p>
+        </div>
+        <div id="invNotesRow" class="pos-block" hidden>
+          <span id="invLblNotes">ملاحظات المطبخ:</span>
+          <p id="invNotesText"></p>
         </div>
 
-        <div class="border-t-2 border-dashed border-slate-300"></div>
+        <div class="pos-dash"></div>
 
-        <!-- جدول المواد -->
-        <div class="space-y-2 text-xs">
-          <div class="flex justify-between font-extrabold text-slate-900 pb-1 border-b border-dashed border-slate-300">
-            <span id="invLblItemsCol">المواد</span>
-            <span id="invLblPriceCol">القيمة</span>
-          </div>
-          <div id="invItemsBody" class="space-y-2 pt-1"></div>
+        <div class="pos-tbl-head">
+          <span id="invLblItemsCol">المواد</span>
+          <span id="invLblPriceCol">القيمة</span>
+        </div>
+        <div id="invItemsBody"></div>
+
+        <div class="pos-dash"></div>
+
+        <div class="pos-line"><span id="invLblSub">المجموع الفرعي</span><strong id="invSubtotal"></strong></div>
+        <div id="invDeliveryRow" class="pos-line" hidden><span id="invLblDel">رسوم التوصيل</span><strong id="invDelivery"></strong></div>
+        <div class="pos-line"><span id="invServiceLabel">رسوم الخدمة</span><strong id="invService"></strong></div>
+        <div id="invDiscountRow" class="pos-line" hidden><span id="invDiscountLabel" style="color:#15803d"></span><strong id="invDiscount" style="color:#15803d"></strong></div>
+
+        <div class="pos-grand">
+          <span id="invLblGrandTotal">المجموع الإجمالي</span>
+          <span id="invTotal" class="pos-grand__val"></span>
         </div>
 
-        <div class="border-t-2 border-dashed border-slate-300"></div>
+        <div class="pos-dash"></div>
 
-        <!-- التفصيل المالي -->
-        <div class="space-y-1.5 text-xs">
-          <div class="flex justify-between text-slate-600">
-            <span id="invLblSub">المجموع الفرعي</span>
-            <span id="invSubtotal" class="font-bold"></span>
-          </div>
-          <div id="invDeliveryRow" class="flex justify-between text-slate-600 hidden">
-            <span id="invLblDel">رسوم التوصيل</span>
-            <span id="invDelivery" class="font-bold"></span>
-          </div>
-          <div class="flex justify-between text-slate-600">
-            <span id="invServiceLabel">رسوم الخدمة</span>
-            <span id="invService" class="font-bold"></span>
-          </div>
-          <div id="invDiscountRow" class="flex justify-between text-emerald-700 font-bold hidden">
-            <span id="invDiscountLabel"></span>
-            <span id="invDiscount"></span>
-          </div>
-
-          <div class="border-t-2 border-dashed border-slate-300 pt-2.5 mt-2 flex justify-between items-center text-base font-extrabold text-slate-950">
-            <span id="invLblGrandTotal">المجموع الإجمالي</span>
-            <span id="invTotal" class="font-display text-xl"></span>
-          </div>
-        </div>
-
-        <div class="border-t-2 border-dashed border-slate-300"></div>
-
-        <!-- باركود QR الخاص بالبيجر -->
-        <div class="flex flex-col items-center text-center pt-1 space-y-2 animate-pop">
-          <div id="invoicePagerQr" class="p-2 bg-white border border-slate-200 rounded-xl inline-block"></div>
+        <div class="pos-qr">
+          <div id="invoicePagerQr" class="pos-qr__box"></div>
           <div>
-            <p id="invLblScanQr" class="text-[11px] font-bold text-slate-700">امسح الرمز لمتابعة طلبك (البيجر)</p>
-            <p id="invQrCodeText" dir="ltr" class="font-mono text-[11px] text-slate-500 mt-0.5"></p>
+            <strong id="invLblScanQr" style="display:block;font-size:0.76rem">امسح الرمز لمتابعة طلبك (البيجر)</strong>
+            <span id="invQrCodeText" dir="ltr" style="font-family:monospace;font-size:0.75rem;color:#64748b"></span>
           </div>
         </div>
       </div>
 
-      <!-- أزرار التحكم أسفل الفاتورة -->
-      <div class="no-print max-w-sm mx-auto space-y-2.5 pt-2 animate-enter-delay">
-        <div class="grid grid-cols-2 gap-2.5">
-          <button type="button" onclick="window.print()" class="btn-v2 font-bold py-2.5 px-4 rounded-full text-xs" style="background: var(--surface); border: 1.5px solid var(--line); color: var(--text);">
-            <span id="lblPrintBtn">طباعة / حفظ PDF</span>
-          </button>
-          <a id="openPagerDirectBtn" href="track.html" class="btn-v2 btn-cheddar py-2.5 px-4 rounded-full text-xs text-center">
-            <span id="lblOpenPagerBtn">فتح البيجر المباشر ↗</span>
-          </a>
+      <div class="no-print">
+        <div class="pos-actions">
+          <button type="button" onclick="window.print()" class="btn"><span id="lblPrintBtn">طباعة / حفظ PDF</span></button>
+          <a id="openPagerDirectBtn" href="track.html" class="btn btn--pri"><span id="lblOpenPagerBtn">فتح البيجر المباشر ↗</span></a>
         </div>
-        <div class="flex items-center justify-between text-xs px-2">
-          <a id="invWhatsappSupportBtn" target="_blank" class="font-bold hover:underline" style="color: var(--cheddar-deep);">
-            <span id="lblWaSupport">تواصل واتساب مع المطعم</span>
-          </a>
-          <a id="backToMenuBottom" href="index.html" class="hover:underline" style="color: var(--muted);">
-            <span id="lblNewOrder">العودة للمنيو ←</span>
-          </a>
+        <div class="pos-links">
+          <a id="invWhatsappSupportBtn" target="_blank" class="track-link"><span id="lblWaSupport">تواصل واتساب مع المطعم</span></a>
+          <a id="backToMenuBottom" href="index.html" style="color:var(--muted);text-decoration:none;font-weight:700"><span id="lblNewOrder">العودة للمنيو ←</span></a>
         </div>
       </div>
-
     </section>
 
   </main>
 
   <script type="module">
-    import { initializeApp } from "[https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js](https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js)";
-    import { getFirestore, collection, addDoc, doc, getDoc, getDocs, query, where, updateDoc, increment, onSnapshot, serverTimestamp } from "[https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js](https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js)";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import { getFirestore, collection, addDoc, doc, getDoc, getDocs, query, where, updateDoc, increment, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
     // =========================================================================
-    // ⚙️ إعدادات قاعدة بيانات المطعم والقيم الافتراضية (تُحدّث تلقائياً من لوحة الإدارة)
+    // ⚙️ إعدادات قاعدة بيانات المطعم والقيم الافتراضية
     // =========================================================================
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyCenmI6MP8vd68z63L8zZFanZnKjWYeV_w",
@@ -630,7 +785,6 @@
     };
 
     let STORE_CONFIG = {
-      storeId: "demo_store",
       storeName: "YOUR BRAND",
       storeNameEn: "YOUR BRAND",
       storeLogo: "assets/images/logo.svg",
@@ -652,7 +806,7 @@
     // =========================================================================
 
     if (window.pdfjsLib) {
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = "[https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js](https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js)";
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     }
 
     const app = initializeApp(FIREBASE_CONFIG);
@@ -812,9 +966,6 @@
     const T = () => I18N[lang];
 
     let incomingOrder = {
-      storeId: STORE_CONFIG.storeId,
-      storeName: STORE_CONFIG.storeName,
-      storeNameEn: STORE_CONFIG.storeNameEn,
       orderType: "pickup",
       returnUrl: "index.html",
       items: [
@@ -855,11 +1006,11 @@
       let clean = normalizePhone(rawPhone);
       if (clean.startsWith("09")) clean = "963" + clean.slice(1);
       else if (clean.startsWith("+")) clean = clean.slice(1);
-      return `[https://wa.me/$](https://wa.me/$){clean}?text=${encodeURIComponent(messageText)}`;
+      return `https://wa.me/${clean}?text=${encodeURIComponent(messageText)}`;
     }
 
-    // جلب بيانات المطعم وإعدادات الطلبات من Firebase
-    async function loadStoreConfig() {
+    // قراءة الكاش المحلي فوراً بدون انتظار
+    function hydrateFromLocalCache() {
       try {
         const cached = JSON.parse(localStorage.getItem("demo-menu-live") || "null");
         if (cached?.restaurant) {
@@ -872,7 +1023,10 @@
           if (phone) STORE_CONFIG.whatsappPhone = phone;
         }
       } catch (_) {}
+    }
 
+    // تحديث الإعدادات في الخلفية من Firestore دون تعطيل الواجهة
+    async function refreshStoreConfigInBackground() {
       try {
         const [metaSnap, orderSetSnap] = await Promise.all([
           getDoc(doc(db, "demo", "meta")),
@@ -891,12 +1045,10 @@
         if (orderSetSnap.exists()) {
           STORE_CONFIG = { ...STORE_CONFIG, ...orderSetSnap.data() };
         }
-      } catch (e) {
-        console.warn("Settings fallback:", e);
-      }
+        if (!liveOrderData) setupCheckoutScreen();
+      } catch (_) {}
     }
 
-    // تطبيق الترجمات على الواجهة
     function applyLanguageTexts() {
       const s = T();
       document.title = s.title;
@@ -920,7 +1072,7 @@
       document.getElementById("lblNotesHint").textContent = s.notesHint;
       document.getElementById("kitchenNotesInput").placeholder = s.notesPh;
       document.getElementById("noteChipsContainer").innerHTML = s.quickNotes.map(note => `
-        <button type="button" data-note="${note}" class="btn-v2 note-chip text-[11px] font-bold px-3 py-1 rounded-full" style="background: var(--bg); border: 1px solid var(--line); color: var(--text);">+ ${note}</button>
+        <button type="button" data-note="${note}" class="chip-btn">+ ${note}</button>
       `).join("");
 
       document.getElementById("lblCouponTitle").textContent = s.couponTitle;
@@ -954,7 +1106,6 @@
       document.getElementById("lblTermsText").innerHTML = s.terms;
       document.getElementById("submitBtnText").textContent = s.submit;
 
-      // نصوص الفاتورة الحرارية
       document.getElementById("lblRejectedTitle").textContent = s.rejectedTitle;
       document.getElementById("lblRejectedWa").textContent = s.rejectedWa;
       document.getElementById("invLblOrderNum").textContent = s.invOrderNum;
@@ -982,7 +1133,6 @@
       else renderCheckoutItemsAndPricing();
     }
 
-    // تبديل اللغة والوضع الليلي بنفس حركة المنيو
     function switchLang() {
       const next = lang === "ar" ? "en" : "ar";
       const apply = () => {
@@ -1020,8 +1170,8 @@
       setTheme(html.dataset.theme === "dark" ? "light" : "dark", r.left + r.width / 2, r.top + r.height / 2);
     });
 
-    // الخريطة
     function initDeliveryMap() {
+      if (!window.L) return;
       if (leafletMap) {
         setTimeout(() => leafletMap.invalidateSize(), 260);
         return;
@@ -1071,18 +1221,13 @@
       const btnDelivery = document.getElementById("btnTypeDelivery");
       const accordion = document.getElementById("deliveryAccordion");
 
+      btnPickup.classList.toggle("is-active", type !== "delivery");
+      btnDelivery.classList.toggle("is-active", type === "delivery");
+
       if (type === "delivery") {
-        btnDelivery.style.background = "var(--cheddar)";
-        btnDelivery.style.color = "var(--ink)";
-        btnPickup.style.background = "transparent";
-        btnPickup.style.color = "var(--muted)";
         accordion.classList.add("is-open");
         initDeliveryMap();
       } else {
-        btnPickup.style.background = "var(--cheddar)";
-        btnPickup.style.color = "var(--ink)";
-        btnDelivery.style.background = "transparent";
-        btnDelivery.style.color = "var(--muted)";
         accordion.classList.remove("is-open");
       }
       if (appliedCoupon) revalidateCouponSilently();
@@ -1094,40 +1239,17 @@
 
     function setPaymentMethod(method) {
       selectedPaymentMethod = method;
-      const scCard = document.getElementById("selectShamCashCard");
-      const codCard = document.getElementById("selectCodCard");
-      const dotSc = document.getElementById("dotShamCash");
-      const dotCod = document.getElementById("dotCod");
-      const scSec = document.getElementById("shamCashSection");
-      const codSec = document.getElementById("codSection");
-
-      if (method === "ShamCash") {
-        scCard.style.borderColor = "var(--cheddar)";
-        scCard.style.background = "rgba(245, 162, 29, 0.1)";
-        codCard.style.borderColor = "var(--line)";
-        codCard.style.background = "var(--bg)";
-        dotSc.classList.replace("scale-0", "scale-100");
-        dotCod.classList.replace("scale-100", "scale-0");
-        scSec.classList.remove("hidden");
-        codSec.classList.add("hidden");
-      } else {
-        codCard.style.borderColor = "var(--cheddar)";
-        codCard.style.background = "rgba(245, 162, 29, 0.1)";
-        scCard.style.borderColor = "var(--line)";
-        scCard.style.background = "var(--bg)";
-        dotCod.classList.replace("scale-0", "scale-100");
-        dotSc.classList.replace("scale-100", "scale-0");
-        codSec.classList.remove("hidden");
-        scSec.classList.add("hidden");
-      }
+      document.getElementById("selectShamCashCard").classList.toggle("is-selected", method === "ShamCash");
+      document.getElementById("selectCodCard").classList.toggle("is-selected", method === "COD");
+      document.getElementById("shamCashSection").hidden = method !== "ShamCash";
+      document.getElementById("codSection").hidden = method !== "COD";
     }
 
     document.getElementById("selectShamCashCard").addEventListener("click", () => setPaymentMethod("ShamCash"));
     document.getElementById("selectCodCard").addEventListener("click", () => setPaymentMethod("COD"));
 
-    // اختصارات الملاحظات
     document.getElementById("noteChipsContainer").addEventListener("click", (e) => {
-      const chip = e.target.closest(".note-chip");
+      const chip = e.target.closest(".chip-btn");
       if (!chip) return;
       const input = document.getElementById("kitchenNotesInput");
       const note = chip.dataset.note;
@@ -1136,7 +1258,6 @@
       else if (!cur.includes(note)) input.value = `${cur}، ${note}`;
     });
 
-    // الكوبونات
     function computeDiscountAmount(coupon, subtotal) {
       if (!coupon) return 0;
       if (coupon.discountType === "percent") return Math.min(subtotal, Math.round(subtotal * (Number(coupon.discountValue) / 100)));
@@ -1149,8 +1270,8 @@
       if ((appliedCoupon.targetType === "delivery" && incomingOrder.orderType !== "delivery") ||
           (appliedCoupon.targetType === "pickup" && incomingOrder.orderType !== "pickup")) {
         appliedCoupon = null;
-        document.getElementById("couponStatusMsg").classList.add("hidden");
-        document.getElementById("removeCouponBtn").classList.add("hidden");
+        document.getElementById("couponStatusMsg").hidden = true;
+        document.getElementById("removeCouponBtn").hidden = true;
         return;
       }
       appliedCoupon.calculatedDiscount = computeDiscountAmount(appliedCoupon, subtotal);
@@ -1163,14 +1284,14 @@
       if (!code) { triggerShake(container); return; }
 
       msgEl.textContent = "...";
-      msgEl.className = "text-xs";
-      msgEl.classList.remove("hidden");
+      msgEl.className = "coupon-msg";
+      msgEl.hidden = false;
 
       try {
         const snap = await getDocs(query(collection(db, COUPONS_COL), where("code", "==", code)));
         if (snap.empty) {
           msgEl.textContent = lang === "en" ? "Invalid promo code." : "كود الخصم غير صحيح.";
-          msgEl.className = "text-xs text-rose-500 font-bold";
+          msgEl.className = "coupon-msg text-bad";
           triggerShake(container);
           return;
         }
@@ -1181,26 +1302,26 @@
 
         if (!c.active || (c.maxUses > 0 && (c.usedCount || 0) >= c.maxUses)) {
           msgEl.textContent = lang === "en" ? "Coupon expired or inactive." : "هذا الكوبون متوقف أو انتهى عدده.";
-          msgEl.className = "text-xs text-rose-500 font-bold";
+          msgEl.className = "coupon-msg text-bad";
           triggerShake(container);
           return;
         }
         if (c.minSubtotal > 0 && subtotal < c.minSubtotal) {
           msgEl.textContent = lang === "en" ? `Min order: ${formatMoney(c.minSubtotal)}` : `الحد الأدنى للطلب: ${formatMoney(c.minSubtotal)}`;
-          msgEl.className = "text-xs text-rose-500 font-bold";
+          msgEl.className = "coupon-msg text-bad";
           triggerShake(container);
           return;
         }
         if ((c.targetType === "delivery" && incomingOrder.orderType !== "delivery") ||
             (c.targetType === "pickup" && incomingOrder.orderType !== "pickup")) {
           msgEl.textContent = lang === "en" ? "Not valid for this order type." : "غير صالح لنوع الاستلام المختار.";
-          msgEl.className = "text-xs text-rose-500 font-bold";
+          msgEl.className = "coupon-msg text-bad";
           triggerShake(container);
           return;
         }
         if (c.targetType === "phone" && normalizePhone(c.targetPhone) !== customerPhone) {
           msgEl.textContent = lang === "en" ? "Enter eligible phone number first." : "أدخل رقم الجوال المخصص للكوبون أولاً.";
-          msgEl.className = "text-xs text-amber-500 font-bold";
+          msgEl.className = "coupon-msg text-bad";
           triggerShake(document.getElementById("customerPhoneInput"));
           return;
         }
@@ -1208,35 +1329,45 @@
         const discount = computeDiscountAmount(c, subtotal);
         appliedCoupon = { ...c, calculatedDiscount: discount };
         msgEl.textContent = `✓ ${c.code} (-${formatMoney(discount)})`;
-        msgEl.className = "text-xs text-emerald-500 font-bold animate-pop";
-        document.getElementById("removeCouponBtn").classList.remove("hidden");
+        msgEl.className = "coupon-msg text-ok";
+        document.getElementById("removeCouponBtn").hidden = false;
         renderCheckoutItemsAndPricing();
       } catch (err) {
         msgEl.textContent = err.message;
-        msgEl.className = "text-xs text-rose-500";
+        msgEl.className = "coupon-msg text-bad";
       }
     });
 
     document.getElementById("removeCouponBtn").addEventListener("click", () => {
       appliedCoupon = null;
       document.getElementById("couponCodeInput").value = "";
-      document.getElementById("couponStatusMsg").classList.add("hidden");
-      document.getElementById("removeCouponBtn").classList.add("hidden");
+      document.getElementById("couponStatusMsg").hidden = true;
+      document.getElementById("removeCouponBtn").hidden = true;
       renderCheckoutItemsAndPricing();
     });
 
-    // QR ونسخ المحفظة
     function initWalletQrDisplay() {
       const imgEl = document.getElementById("walletQrImg");
       const fallbackEl = document.getElementById("walletQrFallback");
+
       imgEl.onerror = () => {
-        imgEl.classList.add("hidden");
-        fallbackEl.classList.remove("hidden");
+        imgEl.hidden = true;
+        fallbackEl.hidden = false;
         fallbackEl.innerHTML = "";
         if (window.QRCode) {
-          new window.QRCode(fallbackEl, { text: STORE_CONFIG.shamCashAccount, width: 136, height: 136, colorDark: "#151210", colorLight: "#ffffff" });
+          new window.QRCode(fallbackEl, {
+            text: STORE_CONFIG.shamCashAccount,
+            width: 128,
+            height: 128,
+            colorDark: "#151210",
+            colorLight: "#ffffff"
+          });
+        } else {
+          fallbackEl.innerHTML = `<div style="width:128px;height:128px;display:grid;place-items:center;background:#f8fafc;border-radius:10px;color:#151210;font-weight:800;font-size:0.75rem;text-align:center;padding:8px">ShamCash<br>Wallet</div>`;
         }
       };
+      imgEl.hidden = false;
+      fallbackEl.hidden = true;
       imgEl.src = STORE_CONFIG.shamCashQrImage;
     }
 
@@ -1245,7 +1376,7 @@
       const canvasEl = document.querySelector("#walletQrFallback canvas");
       const link = document.createElement("a");
       link.download = `ShamCash-QR.png`;
-      if (!imgEl.classList.contains("hidden") && imgEl.complete && imgEl.naturalWidth > 0) link.href = imgEl.src;
+      if (!imgEl.hidden && imgEl.complete && imgEl.naturalWidth > 0) link.href = imgEl.src;
       else if (canvasEl) link.href = canvasEl.toDataURL("image/png");
       else return;
       link.click();
@@ -1262,11 +1393,10 @@
       await copyWalletAddress();
       const hint = document.getElementById("shamCashHint");
       hint.textContent = T().scHint;
-      hint.classList.remove("hidden");
+      hint.hidden = false;
       window.location.href = STORE_CONFIG.shamCashAppLink;
     });
 
-    // ضغط الصورة وقراءة PDF
     function compressImageFile(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1314,12 +1444,12 @@
       const pdfInfoEl = document.getElementById("extractedPdfInfo");
 
       nameEl.textContent = file.name;
-      previewBox.classList.remove("hidden");
-      imgPreview.classList.add("hidden");
-      pdfInfoEl.classList.add("hidden");
+      previewBox.hidden = false;
+      imgPreview.hidden = true;
+      pdfInfoEl.hidden = true;
 
       if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
-        if (file.size > 650 * 1024) { e.target.value = ""; previewBox.classList.add("hidden"); return; }
+        if (file.size > 650 * 1024) { e.target.value = ""; previewBox.hidden = true; return; }
         typeBadge.textContent = "PDF";
         const buffer = await file.arrayBuffer();
         const extracted = await extractShamCashPdfData(buffer.slice(0));
@@ -1327,8 +1457,8 @@
         reader.onload = () => {
           uploadedReceipt = { type: "pdf", name: file.name, dataUrl: reader.result, extracted: extracted || {} };
           if (extracted && (extracted.txNumber || extracted.amountText)) {
-            pdfInfoEl.classList.remove("hidden");
-            pdfInfoEl.innerHTML = `<span class="font-bold text-emerald-500">✓ ${extracted.txNumber ? `#${extracted.txNumber}` : ""} ${extracted.amountText || ""}</span>`;
+            pdfInfoEl.hidden = false;
+            pdfInfoEl.innerHTML = `<strong class="text-ok">✓ ${extracted.txNumber ? `#${extracted.txNumber}` : ""} ${extracted.amountText || ""}</strong>`;
           }
         };
         reader.readAsDataURL(file);
@@ -1337,14 +1467,14 @@
         const compressedUrl = await compressImageFile(file);
         uploadedReceipt = { type: "image", name: file.name, dataUrl: compressedUrl, extracted: {} };
         imgPreview.src = compressedUrl;
-        imgPreview.classList.remove("hidden");
+        imgPreview.hidden = false;
       }
     });
 
     document.getElementById("removeReceiptBtn").addEventListener("click", () => {
       uploadedReceipt = null;
       document.getElementById("receiptFileInput").value = "";
-      document.getElementById("receiptPreviewBox").classList.add("hidden");
+      document.getElementById("receiptPreviewBox").hidden = true;
     });
 
     function decodePayload(encoded) {
@@ -1371,12 +1501,12 @@
       document.getElementById("itemsList").innerHTML = incomingOrder.items.map(item => {
         const title = lang === "en" ? (item.name_en || item.name) : item.name;
         return `
-          <div class="py-2.5 flex justify-between items-center">
+          <div class="item-row">
             <div>
-              <span class="font-bold">${title}</span>
-              <span class="text-xs mx-2" style="color: var(--muted);">× ${item.qty}</span>
+              <span class="item-row__name">${title}</span>
+              <span class="item-row__qty">× ${item.qty}</span>
             </div>
-            <span class="font-bold">${formatMoney(item.price * item.qty)}</span>
+            <span class="item-row__price">${formatMoney(item.price * item.qty)}</span>
           </div>
         `;
       }).join("");
@@ -1385,11 +1515,9 @@
       document.getElementById("subtotalText").textContent = formatMoney(p.subtotal);
 
       const deliveryRow = document.getElementById("deliveryRow");
+      deliveryRow.hidden = incomingOrder.orderType !== "delivery";
       if (incomingOrder.orderType === "delivery") {
-        deliveryRow.classList.remove("hidden");
         document.getElementById("deliveryFeeText").textContent = formatMoney(p.delivery);
-      } else {
-        deliveryRow.classList.add("hidden");
       }
 
       document.getElementById("feeBearerTag").textContent = STORE_CONFIG.feeBearer === "customer" ? s.feeCustomer : s.feeMerchant;
@@ -1397,17 +1525,14 @@
 
       const discountRow = document.getElementById("discountRow");
       if (p.discount > 0 && appliedCoupon) {
-        discountRow.classList.remove("hidden");
+        discountRow.hidden = false;
         document.getElementById("discountLabelText").textContent = s.discountLabel(appliedCoupon.code);
         document.getElementById("discountAmountText").textContent = `- ${formatMoney(p.discount)}`;
       } else {
-        discountRow.classList.add("hidden");
+        discountRow.hidden = true;
       }
 
-      const totalEl = document.getElementById("totalDueText");
-      totalEl.textContent = formatMoney(p.totalDue);
-      totalEl.classList.add("scale-105");
-      setTimeout(() => totalEl.classList.remove("scale-105"), 200);
+      document.getElementById("totalDueText").textContent = formatMoney(p.totalDue);
     }
 
     function setupCheckoutScreen() {
@@ -1416,8 +1541,9 @@
 
       const scCard = document.getElementById("selectShamCashCard");
       const codCard = document.getElementById("selectCodCard");
-      if (!STORE_CONFIG.enableShamCash) scCard.classList.add("hidden");
-      if (!STORE_CONFIG.enableCOD) codCard.classList.add("hidden");
+      scCard.hidden = !STORE_CONFIG.enableShamCash;
+      codCard.hidden = !STORE_CONFIG.enableCOD;
+
       if (!STORE_CONFIG.enableShamCash && STORE_CONFIG.enableCOD) setPaymentMethod("COD");
       else setPaymentMethod("ShamCash");
 
@@ -1426,7 +1552,6 @@
       applyLanguageTexts();
     }
 
-    // إرسال الطلب
     document.getElementById("paymentForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (incomingOrder.orderType === "delivery") {
@@ -1448,8 +1573,8 @@
       const sendIcon = document.getElementById("submitSendIcon");
 
       btn.disabled = true;
-      spinner.classList.remove("hidden");
-      sendIcon.classList.add("hidden");
+      spinner.hidden = false;
+      sendIcon.hidden = true;
       btnText.textContent = T().sending;
 
       const p = calculatePricing();
@@ -1470,7 +1595,7 @@
         deliveryInfo: incomingOrder.orderType === "delivery" ? {
           addressText: document.getElementById("deliveryAddressText").value.trim(),
           coords: deliveryCoords || null,
-          mapsUrl: deliveryCoords ? `[https://www.google.com/maps?q=$](https://www.google.com/maps?q=$){deliveryCoords.lat},${deliveryCoords.lng}` : null
+          mapsUrl: deliveryCoords ? `https://www.google.com/maps?q=${deliveryCoords.lat},${deliveryCoords.lng}` : null
         } : null,
         kitchenNotes: document.getElementById("kitchenNotesInput").value.trim() || null,
         customer: {
@@ -1518,17 +1643,16 @@
       } catch (err) {
         alert(err.message || err);
         btn.disabled = false;
-        spinner.classList.add("hidden");
-        sendIcon.classList.remove("hidden");
+        spinner.hidden = true;
+        sendIcon.hidden = false;
         btnText.textContent = T().submit;
       }
     });
 
-    // عرض الفاتورة الحرارية
     function listenToLiveInvoice(orderId) {
-      document.getElementById("checkoutSection").classList.add("hidden");
-      document.getElementById("checkoutHeader").classList.add("hidden");
-      document.getElementById("invoiceSection").classList.remove("hidden");
+      document.getElementById("checkoutSection").hidden = true;
+      document.getElementById("checkoutHeader").hidden = true;
+      document.getElementById("invoiceSection").hidden = false;
       window.scrollTo({ top: 0, behavior: "smooth" });
 
       onSnapshot(doc(db, ORDERS_COL, orderId), (snap) => {
@@ -1553,50 +1677,36 @@
       document.getElementById("invPaymentLine").textContent = data.payment?.method === "COD" ? s.codText : s.scText;
 
       const addrRow = document.getElementById("invAddressRow");
-      if (data.orderType === "delivery" && data.deliveryInfo?.addressText) {
-        addrRow.classList.remove("hidden");
-        document.getElementById("invDeliveryAddress").textContent = data.deliveryInfo.addressText;
-      } else {
-        addrRow.classList.add("hidden");
-      }
+      addrRow.hidden = !(data.orderType === "delivery" && data.deliveryInfo?.addressText);
+      if (!addrRow.hidden) document.getElementById("invDeliveryAddress").textContent = data.deliveryInfo.addressText;
 
       const notesRow = document.getElementById("invNotesRow");
-      if (data.kitchenNotes) {
-        notesRow.classList.remove("hidden");
-        document.getElementById("invNotesText").textContent = data.kitchenNotes;
-      } else {
-        notesRow.classList.add("hidden");
-      }
+      notesRow.hidden = !data.kitchenNotes;
+      if (!notesRow.hidden) document.getElementById("invNotesText").textContent = data.kitchenNotes;
 
       document.getElementById("invItemsBody").innerHTML = (data.items || []).map(item => {
         const title = lang === "en" ? (item.name_en || item.name) : item.name;
         return `
-          <div class="flex justify-between items-start gap-2">
-            <span class="font-bold text-slate-800">${title} <span dir="ltr" class="font-mono text-[11px] text-slate-500">×${item.qty}</span></span>
-            <span class="font-mono font-bold text-slate-900 shrink-0">${formatMoney(item.price * item.qty)}</span>
+          <div class="pos-item">
+            <span><strong>${title}</strong> <span dir="ltr" style="font-family:monospace;font-size:0.74rem;color:#64748b">×${item.qty}</span></span>
+            <strong dir="ltr" style="font-family:monospace">${formatMoney(item.price * item.qty)}</strong>
           </div>
         `;
       }).join("");
 
       document.getElementById("invSubtotal").textContent = formatMoney(data.pricing?.subtotal);
       const delRow = document.getElementById("invDeliveryRow");
-      if (data.pricing?.deliveryFee > 0) {
-        delRow.classList.remove("hidden");
-        document.getElementById("invDelivery").textContent = formatMoney(data.pricing.deliveryFee);
-      } else {
-        delRow.classList.add("hidden");
-      }
+      delRow.hidden = !(data.pricing?.deliveryFee > 0);
+      if (!delRow.hidden) document.getElementById("invDelivery").textContent = formatMoney(data.pricing.deliveryFee);
 
       document.getElementById("invServiceLabel").textContent = s.serviceFee;
       document.getElementById("invService").textContent = formatMoney(data.pricing?.serviceFee || 0);
 
       const discRow = document.getElementById("invDiscountRow");
-      if (data.pricing?.discountAmount > 0) {
-        discRow.classList.remove("hidden");
+      discRow.hidden = !(data.pricing?.discountAmount > 0);
+      if (!discRow.hidden) {
         document.getElementById("invDiscountLabel").textContent = s.discountLabel(data.coupon?.code || "");
         document.getElementById("invDiscount").textContent = `- ${formatMoney(data.pricing.discountAmount)}`;
-      } else {
-        discRow.classList.add("hidden");
       }
 
       document.getElementById("invTotal").textContent = formatMoney(data.pricing?.totalDue);
@@ -1627,33 +1737,34 @@
       const rejectBox = document.getElementById("rejectedAlertBox");
       if (data.status === "REJECTED") {
         const reason = data.verification?.rejectionReason || "";
-        rejectBox.classList.remove("hidden");
+        rejectBox.hidden = false;
         document.getElementById("rejectedReasonText").textContent = reason;
         document.getElementById("rejectedWhatsappBtn").href = buildWhatsAppUrl(
           storePhone,
           lang === "en" ? `Hello, regarding declined order #${data.orderNumber}: "${reason}"` : `مرحباً، بخصوص الطلب المرفوض رقم ${data.orderNumber}: "${reason}"`
         );
       } else {
-        rejectBox.classList.add("hidden");
+        rejectBox.hidden = true;
       }
     }
 
-    (async function init() {
-      const params = new URLSearchParams(window.location.search);
-      await loadStoreConfig();
-      if (params.get("orderId")) {
-        applyLanguageTexts();
-        listenToLiveInvoice(params.get("orderId"));
-      } else {
-        if (params.get("data")) {
-          const decoded = decodePayload(params.get("data"));
-          if (decoded && Array.isArray(decoded.items) && decoded.items.length > 0) {
-            incomingOrder = decoded;
-          }
+    // التشغيل الفوري بدون انتظار الشبكة
+    const params = new URLSearchParams(window.location.search);
+    hydrateFromLocalCache();
+
+    if (params.get("orderId")) {
+      applyLanguageTexts();
+      listenToLiveInvoice(params.get("orderId"));
+    } else {
+      if (params.get("data")) {
+        const decoded = decodePayload(params.get("data"));
+        if (decoded && Array.isArray(decoded.items) && decoded.items.length > 0) {
+          incomingOrder = decoded;
         }
-        setupCheckoutScreen();
       }
-    })();
+      setupCheckoutScreen();
+      refreshStoreConfigInBackground();
+    }
   </script>
 </body>
 </html>
