@@ -287,3 +287,65 @@ if (isAdminPage) {
     window.dispatchEvent(new CustomEvent("demo-cloud-reviews", { detail: list }));
   }).catch(() => {});
 }
+
+/* ========== إضافة إدارة الطلبات، الكوبونات، وإعدادات الطلب إلى DemoCloud ========== */
+const orderSettingsRef = doc(db, "demo", "order_settings");
+const ordersColRef = collection(db, "orders");
+const couponsColRef = collection(db, "coupons");
+
+Object.assign(window.DemoCloud, {
+  async saveOrderSettings(settings) {
+    try {
+      await setDoc(orderSettingsRef, settings, { merge: true });
+      return true;
+    } catch (e) { console.error(e); return false; }
+  },
+  async fetchOrderSettings() {
+    try {
+      const snap = await getDoc(orderSettingsRef);
+      return snap.exists() ? snap.data() : null;
+    } catch (_) { return null; }
+  },
+  async updateOrder(orderId, payload) {
+    try {
+      await updateDoc(doc(db, "orders", orderId), payload);
+      return true;
+    } catch (e) { console.error(e); return false; }
+  },
+  async deleteOrder(orderId) {
+    try {
+      await deleteDoc(doc(db, "orders", orderId));
+      return true;
+    } catch (_) { return false; }
+  },
+  async addCoupon(coupon) {
+    try {
+      await addDoc(couponsColRef, { ...coupon, createdAtMs: Date.now() });
+      return true;
+    } catch (e) { console.error(e); return false; }
+  },
+  async updateCoupon(id, data) {
+    try {
+      await updateDoc(doc(db, "coupons", id), data);
+      return true;
+    } catch (_) { return false; }
+  },
+  async deleteCoupon(id) {
+    try {
+      await deleteDoc(doc(db, "coupons", id));
+      return true;
+    } catch (_) { return false; }
+  }
+});
+
+if (isAdminPage) {
+  onSnapshot(query(ordersColRef, orderBy("createdAt", "desc")), (snap) => {
+    const orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    window.dispatchEvent(new CustomEvent("demo-cloud-orders", { detail: orders }));
+  }, () => {});
+
+  onSnapshot(query(couponsColRef, orderBy("createdAtMs", "desc")), (snap) => {
+    const coupons = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    window.dispatchEvent(new CustomEvent("demo-cloud-coupons", { detail: coupons }));
+  }, () => {});
+}
